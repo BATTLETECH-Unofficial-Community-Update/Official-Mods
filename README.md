@@ -1,11 +1,12 @@
-# Official Mods for BattleTech: Unofficial Community Update (UCU)
+# The BATTLETECH: Unofficial Community Update Public Mods Repository
 
-Official mods either written or curated and supported by the BTUCU team. They are opt-in mods that fit the purpose of
-[BattleTech: Unofficial Community Update](https://github.com/BATTLETECH-Unofficial-Community-Update/BattleTech-UCU):
-UCU looks after the core *BATTLETECH* experience and leaves changes that can be mods to mods.
+The BATTLETECH: Unofficial Community Update project has a strict policy of 'if it can be a mod, it should be a mod,' both because we prefer not to make what could be regarded as opinionated decisions about how people should enjoy the game and because we believe that the source code for mods should be open, which is not possible with the the BTUCU core.
 
-- **Not part of the game.** The UCU installer and launcher don't bundle them. Nothing here is installed unless you
-  install it.
+Mods in this repository are included as an optional step in the BTUCU installer and will cooperate with any modpack linking the installer performs.
+
+License information is forthcoming.
+
+- **Optional.** Nothing here is installed unless you choose it.
 - **Maintained by their authors.** Each mod's README names its author.
 - **Checked by UCU for each release.** A mod's README lists the UCU versions it has been checked against and how far
   the check went. A version that isn't listed hasn't been checked.
@@ -22,6 +23,8 @@ UCU looks after the core *BATTLETECH* experience and leaves changes that can be 
 release zip with its SHA-256, and the lowest UCU version it has been checked on (`ucu`).
 
 ## Install a mod
+
+To install one by hand:
 
 1. Install UCU with the installer's *Mod support* box ticked (the default).
 2. Put ModTek v4 in `Mods\ModTek` inside your UCU folder, if you don't already have it from a mod pack.
@@ -46,7 +49,3 @@ You need a .NET SDK and your own installed copy of the game with ModTek. This re
 
 The release zips and `mods.json`, the list the UCU installer reads, are written to `dist\`. A release carries all of
 them, from one build.
-
-## License
-
-To be added; see [LICENSE](LICENSE).
