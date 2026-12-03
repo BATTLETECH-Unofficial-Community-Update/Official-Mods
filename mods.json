@@ -6,22 +6,22 @@
                      "name":  "Async Building Lines",
                      "description":  "Experimental: prepares building firing lines on a background thread while a unit dies.",
                      "author":  "gkirkpatrick",
+                     "folder":  "AsyncBuildingLines",
+                     "ucu":  "2.3.14",
                      "version":  "0.1.0",
                      "asset":  "AsyncBuildingLines-0.1.0.zip",
-                     "sha256":  "ae529cfb1bbf601cf66fb114b0bef029fbd72cc9057c497dfdead579a4eba2a5",
-                     "folder":  "AsyncBuildingLines",
-                     "ucu":  "2.3.14"
+                     "sha256":  "e9506d3374b098c86a2ed80cc9dfac02f28a97eb321d0b82db24fe8b44a9b962"
                  },
                  {
                      "id":  "FastPathing",
                      "name":  "Fast Pathing",
                      "description":  "Experimental: caches terrain slope checks and builds movement grids on worker threads.",
                      "author":  "gkirkpatrick",
+                     "folder":  "FastPathing",
+                     "ucu":  "2.3.14",
                      "version":  "1.0.0",
                      "asset":  "FastPathing-1.0.0.zip",
-                     "sha256":  "bbb2f65348710e8bcfe65afb159fe196ada7b97f3ede4d912dd8529af0c33b92",
-                     "folder":  "FastPathing",
-                     "ucu":  "2.3.14"
+                     "sha256":  "a91d15069103a61f3b83c5d7557bce63e64d8dae80d107aa7927b94d5db40dd3"
                  }
              ]
 }
