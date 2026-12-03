@@ -35,3 +35,4 @@ foreach ($mod in $mods) {
     } finally { $archive.Dispose() }
     "{0}  {1}" -f (Get-FileHash $zip -Algorithm SHA256).Hash.ToLower(), (Split-Path $zip -Leaf)
 }
+& (Join-Path $root 'write-index.ps1')

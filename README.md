@@ -41,7 +41,8 @@ You need a .NET SDK and your own installed copy of the game with ModTek. This re
 .\build.ps1 -BattleTechDir "<your UCU folder>"
 ```
 
-The release zips are written to `dist\`.
+The release zips and `mods.json`, the list the UCU installer reads, are written to `dist\`. A release carries all of
+them, from one build.
 
 ## License
 
