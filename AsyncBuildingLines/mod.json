@@ -1,6 +1,6 @@
 {
   "Name": "AsyncBuildingLines",
-  "Enabled": false,
+  "Enabled": true,
   "Version": "0.1.0",
   "Description": "Experimentally prepare ordinary building firing lines on one background thread during actor deaths.",
   "DLL": "AsyncBuildingLines.dll",

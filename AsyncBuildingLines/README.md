@@ -30,8 +30,7 @@ round-start frame grew from about 0.39 s to about 0.6 s. The gain hasn't been me
 
 1. Close the game.
 2. Unzip into the `Mods` folder of your UCU install, so that you get `Mods\AsyncBuildingLines\mod.json`.
-3. The mod ships **disabled**. Open `mod.json` in a text editor and set `"Enabled": true`.
-4. Start UCU.
+3. Start UCU. The mod is enabled once installed.
 
 ## Check that it runs
 
@@ -40,7 +39,7 @@ followed by `installed`. At the end of a battle, a `served` count above zero mea
 
 ## Remove
 
-Set `"Enabled"` back to `false`, or delete `Mods\AsyncBuildingLines`.
+Delete `Mods\AsyncBuildingLines`, or set `"Enabled": false` in its `mod.json` to keep it installed but off.
 
 ## Report a problem
 

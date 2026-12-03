@@ -16,7 +16,7 @@ License information is forthcoming.
 
 | Mod | Author | What it does | State |
 |---|---|---|---|
-| [AsyncBuildingLines](AsyncBuildingLines/README.md) | gkirkpatrick | Prepares building firing lines on a background thread while a unit dies | Experimental; ships disabled |
+| [AsyncBuildingLines](AsyncBuildingLines/README.md) | gkirkpatrick | Prepares building firing lines on a background thread while a unit dies | Experimental |
 | [FastPathing](FastPathing/README.md) | gkirkpatrick | Caches terrain slope checks and builds movement grids on worker threads | Experimental |
 
 [mods.json](mods.json) is a copy of the list that goes out with a release: each mod's one-line description, folder,
