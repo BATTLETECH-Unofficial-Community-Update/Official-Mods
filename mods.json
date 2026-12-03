@@ -23,5 +23,11 @@
                      "asset":  "FastPathing-1.0.0.zip",
                      "sha256":  "a91d15069103a61f3b83c5d7557bce63e64d8dae80d107aa7927b94d5db40dd3"
                  }
-             ]
+             ],
+    "modtek":  {
+                   "version":  "4.5.2",
+                   "url":  "https://github.com/BattletechModders/ModTek/releases/download/v4.5.2/ModTek.zip",
+                   "sha256":  "bda1a5ec4c637ea8d93581a05ed443534ded4cbe1ab58107a197a7b53fb10dde",
+                   "source":  "https://github.com/BattletechModders/ModTek/tree/v4.5.2"
+               }
 }
