@@ -1,0 +1,23 @@
+<Project>
+  <!--
+    Where the game is. Pass -p:BattleTechDir=<UCU install> (it must contain ModTek in Mods\ModTek), or set the two
+    folders separately with -p:BattleTechManaged=<...\BattleTech_Data\Managed> and -p:ModTekLib=<...\Mods\ModTek\lib>.
+    Either may also be set as an environment variable of the same name. No game or ModTek file is part of this repository.
+  -->
+  <PropertyGroup>
+    <BattleTechManaged Condition="'$(BattleTechManaged)' == '' And '$(BattleTechDir)' != ''">$(BattleTechDir)/BattleTech_Data/Managed</BattleTechManaged>
+    <ModTekLib Condition="'$(ModTekLib)' == '' And '$(BattleTechDir)' != ''">$(BattleTechDir)/Mods/ModTek/lib</ModTekLib>
+    <TargetFramework>net472</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <!-- No debug information: a .pdb path would put the builder's folder names into the released DLL. -->
+    <DebugType>none</DebugType>
+    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3" PrivateAssets="All" />
+  </ItemGroup>
+  <Target Name="CheckBattleTech" BeforeTargets="ResolveReferences">
+    <Error Condition="!Exists('$(BattleTechManaged)/Assembly-CSharp.dll')" Text="Assembly-CSharp.dll not found. Pass -p:BattleTechDir=&lt;UCU install&gt; or -p:BattleTechManaged=&lt;...\BattleTech_Data\Managed&gt;." />
+    <Error Condition="!Exists('$(ModTekLib)/0Harmony.dll')" Text="ModTek's 0Harmony.dll not found. Pass -p:BattleTechDir=&lt;UCU install with ModTek&gt; or -p:ModTekLib=&lt;...\Mods\ModTek\lib&gt;." />
+  </Target>
+</Project>
