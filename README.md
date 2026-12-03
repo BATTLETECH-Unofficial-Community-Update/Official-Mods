@@ -6,7 +6,7 @@ The BATTLETECH: Unofficial Community Update project has a strict policy of 'if i
 
 Mods in this repository are included as an optional step in the BTUCU installer and will cooperate with any modpack linking the installer performs. 
 
-License information is forthcoming.
+The mods in this repository are released under the [MIT License](LICENSE). ModTek, which UCU installs when you have none, is a separate project under its own license (LGPL-2.1).
 
 - **Optional.** Nothing here is installed unless you select it in the UCU launcher or manually copy it from this repository.
 - **Maintained by their authors.** Each mod's README names its author.
