@@ -2,15 +2,16 @@
 
 The BATTLETECH: Unofficial Community Update project has a strict policy of 'if it can be a mod, it should be a mod,' both because we prefer not to make what could be regarded as opinionated decisions about how people should enjoy the game and because we believe that the source code for mods should be open, which is not possible with the the BTUCU core.
 
-Mods in this repository are included as an optional step in the BTUCU installer and will cooperate with any modpack linking the installer performs.
+**All mods in this repository are designed to co-exist with a modpack of your choice**. They should not interfere with BTA, BEX:T, et cetera. 
+
+Mods in this repository are included as an optional step in the BTUCU installer and will cooperate with any modpack linking the installer performs. 
 
 License information is forthcoming.
 
-- **Optional.** Nothing here is installed unless you choose it.
+- **Optional.** Nothing here is installed unless you select it in the UCU launcher or manually copy it from this repository.
 - **Maintained by their authors.** Each mod's README names its author.
-- **Checked by UCU for each release.** A mod's README lists the UCU versions it has been checked against and how far
-  the check went. A version that isn't listed hasn't been checked.
-- **Standard ModTek mods.** They need [ModTek](https://github.com/BattletechModders/ModTek) v4.
+- **Checked by UCU for each release.** A mod's README lists the UCU versions it has been checked against. A version that isn't listed hasn't been checked.
+- **Standard ModTek mods.** They need [ModTek](https://github.com/BattletechModders/ModTek) v4.  UCU will defer to your modpack's version of ModTek if you are using one; if you aren't using a modpack, UCU will install a current version of ModTek.
 
 ## Mods in this repository
 
