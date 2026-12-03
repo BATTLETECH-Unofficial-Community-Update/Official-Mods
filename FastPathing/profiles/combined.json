@@ -1,0 +1,37 @@
+{
+  "Name": "FastPathing",
+  "Enabled": true,
+  "Version": "1.0.0",
+  "Description": "Experimental UCU movement-grid workers and terrain blocker cache.",
+  "Author": "gkirkpatrick",
+  "DLL": "FastPathing.dll",
+  "DLLEntryPoint": "FastPathing.Core.Init",
+  "DependsOn": [],
+  "OptionallyDependsOn": [
+    "CustomUnits",
+    "Mission Control"
+  ],
+  "ConflictsWith": [],
+  "Settings": {
+    "Enabled": true,
+    "Debug": false,
+    "CacheBlockerChecks": true,
+    "NativeBlockerCache": true,
+    "VerifyHits": 0,
+    "MaxEntries": 3000000,
+    "BlockedBuildMs": 0,
+    "LogBlockedBuilds": false,
+    "BackgroundBuildMs": 0,
+    "LogGridBuilds": false,
+    "KeepGridOnReselect": false,
+    "VerifyKeeps": 0,
+    "ReportStats": true,
+    "TouchTest": null,
+    "VerifyTouch": 0,
+    "PathOrder": false,
+    "PathLookahead": 2,
+    "WorkerThreads": 4,
+    "WorkerChunk": 100,
+    "VerifyThreaded": 0
+  }
+}
