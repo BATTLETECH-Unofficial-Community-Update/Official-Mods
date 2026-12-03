@@ -48,4 +48,5 @@ Open an issue in the Official-Mods repository with your UCU version, your other 
 
 ## Build
 
-From the repository root: `.\build.ps1 -BattleTechDir "<your UCU folder with ModTek>"`.
+From the repository root: `.\build.ps1 -BattleTechDir "<your UCU folder with ModTek>"` on Windows, or
+`./build.sh --battletech-dir "<your UCU folder with ModTek>"`.

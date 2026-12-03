@@ -11,6 +11,8 @@
     <LangVersion>latest</LangVersion>
     <!-- No debug information: a .pdb path would put the builder's folder names into the released DLL. -->
     <DebugType>none</DebugType>
+    <!-- The same source gives the same DLL, whichever commit it is built from. -->
+    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
     <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
   </PropertyGroup>
   <ItemGroup>

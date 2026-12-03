@@ -20,7 +20,8 @@ License information is forthcoming.
 | [FastPathing](FastPathing/README.md) | gkirkpatrick | Caches terrain slope checks and builds movement grids on worker threads | Experimental |
 
 [mods.json](mods.json) is a copy of the list that goes out with a release: each mod's one-line description, folder,
-release zip with its SHA-256, and the lowest UCU version it has been checked on (`ucu`).
+release zip with its SHA-256, and the lowest UCU version it has been checked on (`ucu`). The build scripts take each
+mod's name, description, author and `ucu` from it.
 
 ## Install a mod
 
@@ -43,9 +44,20 @@ anything you don't want public, such as your Windows user name in file paths, be
 
 You need a .NET SDK and your own installed copy of the game with ModTek. This repository holds no game files.
 
+On Windows:
+
 ```powershell
 .\build.ps1 -BattleTechDir "<your UCU folder>"
 ```
+
+On Linux, macOS or Git Bash (needs Python 3 as well):
+
+```sh
+./build.sh --battletech-dir "<your UCU folder>"
+```
+
+On a Mac, where the game and ModTek sit inside the app, name the two folders instead: `--managed` for the game's
+`Managed` folder and `--modtek-lib` for `Mods/ModTek/lib`.
 
 The release zips and `mods.json`, the list the UCU installer reads, are written to `dist\`. A release carries all of
 them, from one build.
