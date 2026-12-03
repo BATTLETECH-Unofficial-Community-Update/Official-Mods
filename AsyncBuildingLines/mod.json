@@ -1,0 +1,14 @@
+{
+  "Name": "AsyncBuildingLines",
+  "Enabled": false,
+  "Version": "0.1.0",
+  "Description": "Experimentally prepare ordinary building firing lines on one background thread during actor deaths.",
+  "DLL": "AsyncBuildingLines.dll",
+  "DLLEntryPoint": "AsyncBuildingLines.Feature.Init",
+  "OptionallyDependsOn": [
+    "StrategicOperations",
+    "CustomUnits",
+    "MonsterMashup",
+    "ConcreteJungle"
+  ]
+}

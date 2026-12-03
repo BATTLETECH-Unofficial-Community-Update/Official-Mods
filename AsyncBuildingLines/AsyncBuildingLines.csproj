@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <!-- Feature.Bypass is set only by the author's test harness. -->
+    <NoWarn>CS0649</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <Reference Include="Assembly-CSharp" HintPath="$(BattleTechManaged)/Assembly-CSharp.dll" Private="false"/>
+    <Reference Include="0Harmony" HintPath="$(ModTekLib)/0Harmony.dll" Private="false"/>
+    <Reference Include="UnityEngine.CoreModule" HintPath="$(BattleTechManaged)/UnityEngine.CoreModule.dll" Private="false"/>
+  </ItemGroup>
+</Project>
