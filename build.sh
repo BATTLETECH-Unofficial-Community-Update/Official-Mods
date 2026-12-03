@@ -63,7 +63,8 @@ for mod in index['mods']:
     mod['asset'] = '%s-%s.zip' % (mod['id'], mod['version'])
     files = [(os.path.join(dist, 'build', name, name + '.dll'), name + '.dll'),
              (os.path.join(source, 'mod.json'), 'mod.json'),
-             (os.path.join(source, 'README.md'), 'README.md')]
+             (os.path.join(source, 'README.md'), 'README.md'),
+             (os.path.join(root, 'LICENSE'), 'LICENSE')]
     profiles = os.path.join(source, 'profiles')
     if os.path.isdir(profiles):
         files += [(os.path.join(profiles, f), 'profiles/' + f) for f in sorted(os.listdir(profiles))]

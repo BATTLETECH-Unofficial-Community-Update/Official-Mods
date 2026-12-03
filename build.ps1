@@ -21,7 +21,7 @@ foreach ($mod in $mods) {
     dotnet build (Join-Path $root $mod.Project) -c Release -o $out --no-incremental -nologo @props
     if ($LASTEXITCODE) { throw "$name did not build." }
     $folder = New-Item -ItemType Directory -Force (Join-Path $dist "stage\$name\$name")
-    Copy-Item (Join-Path $out "$name.dll"), (Join-Path $root "$name\mod.json"), (Join-Path $root "$name\README.md") $folder.FullName
+    Copy-Item (Join-Path $out "$name.dll"), (Join-Path $root "$name\mod.json"), (Join-Path $root "$name\README.md"), (Join-Path $root 'LICENSE') $folder.FullName
     foreach ($e in $mod.Extra) { Copy-Item (Join-Path $root "$name\$e") $folder.FullName -Recurse }
     $version = (Get-Content (Join-Path $root "$name\mod.json") -Raw | ConvertFrom-Json).Version
     $zip = Join-Path $dist "$name-$version.zip"
