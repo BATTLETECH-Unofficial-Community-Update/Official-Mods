@@ -18,6 +18,9 @@ UCU looks after the core *BATTLETECH* experience and leaves changes that can be 
 | [AsyncBuildingLines](AsyncBuildingLines/README.md) | gkirkpatrick | Prepares building firing lines on a background thread while a unit dies | Experimental; ships disabled |
 | [FastPathing](FastPathing/README.md) | gkirkpatrick | Caches terrain slope checks and builds movement grids on worker threads | Experimental |
 
+[mods.json](mods.json) is a copy of the list that goes out with a release: each mod's one-line description, folder,
+release zip with its SHA-256, and the lowest UCU version it has been checked on (`ucu`).
+
 ## Install a mod
 
 1. Install UCU with the installer's *Mod support* box ticked (the default).
@@ -46,4 +49,4 @@ them, from one build.
 
 ## License
 
-Not chosen yet; see [LICENSE](LICENSE).
+To be added; see [LICENSE](LICENSE).

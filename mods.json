@@ -1,0 +1,27 @@
+{
+    "schema":  1,
+    "mods":  [
+                 {
+                     "id":  "AsyncBuildingLines",
+                     "name":  "Async Building Lines",
+                     "description":  "Experimental: prepares building firing lines on a background thread while a unit dies.",
+                     "author":  "gkirkpatrick",
+                     "version":  "0.1.0",
+                     "asset":  "AsyncBuildingLines-0.1.0.zip",
+                     "sha256":  "49338487e5989f676858ba6743f272e74ef663d0415f5a0e33da9a73bc259e37",
+                     "folder":  "AsyncBuildingLines",
+                     "ucu":  "2.3.14"
+                 },
+                 {
+                     "id":  "FastPathing",
+                     "name":  "Fast Pathing",
+                     "description":  "Experimental: caches terrain slope checks and builds movement grids on worker threads.",
+                     "author":  "gkirkpatrick",
+                     "version":  "1.0.0",
+                     "asset":  "FastPathing-1.0.0.zip",
+                     "sha256":  "bbb2f65348710e8bcfe65afb159fe196ada7b97f3ede4d912dd8529af0c33b92",
+                     "folder":  "FastPathing",
+                     "ucu":  "2.3.14"
+                 }
+             ]
+}
