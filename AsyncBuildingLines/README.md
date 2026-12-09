@@ -23,8 +23,9 @@ round-start frame grew from about 0.39 s to about 0.6 s. The gain hasn't been me
 | | |
 |---|---|
 | UCU | Windows, Unity 6 releases. Built and start-checked (to the main menu) against 2.3.14-4B. The author's combat tests ran on 2.3.3-4B and 2.3.11-4B, on the source before it was packaged here. |
-| Not supported | UCU on Unity 7 (3.x), macOS, native Linux. Proton is untested. |
-| Needs | ModTek v4 |
+| UCU 3.x (Unity 7) | Windows, 3.0.0-11A with UCU's ModTek 5 and the BattleTech Advanced 20.3 pack. Career combats on the urban map Metro Green ran to mission end with the mod on (`algorithm=StrategicOperations`, prepared answers served, none stale). Not tested with other packs. |
+| Not supported | macOS, native Linux. Proton is untested. |
+| Needs | ModTek v4 (UCU 2.x) or the ModTek 5 that UCU 3.x ships |
 
 ## Install
 
