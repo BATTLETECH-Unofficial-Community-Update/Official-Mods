@@ -24,7 +24,7 @@ because the compared battles diverged. It hasn't been tested in multiplayer, or 
 | | |
 |---|---|
 | UCU | Windows, Unity 6 releases. Built and start-checked (to the main menu) against 2.3.14-4B. The author's combat tests ran on 2.3.3-4B and 2.3.11-4B, on the source before it was packaged here. |
-| UCU 3.x (Unity 7) | Windows, 3.0.0-11A with UCU's ModTek 5 and the BattleTech Advanced 20.3 pack. Career combats on the urban map Metro Green ran to mission end and back to the Argo with the mod on (workers active, no failed jobs) and with it removed. With the qualification profile, 2,000 cache hits and 30 worker-built grids matched the game's own calculation, 0 mismatches. Not tested with other packs. |
+| UCU 3.x (Unity 7) | Windows, 3.0.0-11A with UCU's ModTek 5 and the BattleTech Advanced 20.3 pack. Career combats on the urban map Metro Green ran to mission end and back to the Argo with the mod on (workers active, no failed jobs) and with it removed. With the qualification profile, 2,000 cache hits and 30 worker-built grids matched the game's own calculation, 0 mismatches. On the non-urban map Frosty Slopes (forced contract, workers active) one combat ran to mission end and two stalled with no unit acting; a third stall happened with the mod removed, so the stall is not this mod's. Not tested with other packs. |
 | Not supported | macOS, native Linux. Proton is untested. |
 | Needs | ModTek v4 (UCU 2.x) or the ModTek 5 that UCU 3.x ships |
 
