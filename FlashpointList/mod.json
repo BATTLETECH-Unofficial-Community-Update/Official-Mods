@@ -1,0 +1,11 @@
+{
+  "Name": "FlashpointList",
+  "Enabled": true,
+  "Version": "1.0.0",
+  "Description": "Lists the available flashpoints on the starmap: difficulty, name, employer, days to expiration and days of travel. Click one to center the map on it.",
+  "Author": "BTUCU",
+  "DLL": "FlashpointList.dll",
+  "DLLEntryPoint": "FlashpointList.Main.Init",
+  "DependsOn": [],
+  "ConflictsWith": []
+}

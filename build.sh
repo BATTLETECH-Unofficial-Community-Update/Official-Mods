@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Builds both mods against an installed copy of the game and writes one release zip per mod, and mods.json, into dist/.
+# Builds the mods against an installed copy of the game and writes one release zip per mod, and mods.json, into dist/.
 # The shell form of build.ps1 (Linux, macOS, Git Bash). Needs the .NET SDK and Python 3.
 #   ./build.sh --battletech-dir <UCU install with ModTek in Mods/ModTek>
 #   ./build.sh --managed <.../BattleTech_Data/Managed> --modtek-lib <.../Mods/ModTek/lib>
@@ -36,7 +36,7 @@ done
 
 dist="$root/dist"
 rm -rf "$dist"
-for project in AsyncBuildingLines/AsyncBuildingLines.csproj FastPathing/src/FastPathing.csproj; do
+for project in AsyncBuildingLines/AsyncBuildingLines.csproj FastPathing/src/FastPathing.csproj FlashpointList/FlashpointList.csproj; do
     name=${project%%/*}
     # ${props[@]+...}: an empty array is an unbound variable to the bash 3.2 that macOS ships
     dotnet build "$(native "$root/$project")" -c Release -o "$(native "$dist/build/$name")" --no-incremental -nologo ${props[@]+"${props[@]}"}

@@ -19,6 +19,7 @@ The mods in this repository are released under the [GNU General Public License, 
 |---|---|---|---|
 | [AsyncBuildingLines](AsyncBuildingLines/README.md) | gkirkpatrick | Prepares building firing lines on a background thread while a unit dies | Experimental |
 | [FastPathing](FastPathing/README.md) | gkirkpatrick | Caches terrain slope checks and builds movement grids on worker threads | Experimental |
+| [FlashpointList](FlashpointList/README.md) | BTUCU | Lists the available flashpoints on the starmap and centers the map on the one you click | New |
 
 [mods.json](mods.json) is a copy of the list that goes out with a release: each mod's one-line description, folder,
 release zip with its SHA-256, and the lowest UCU version it has been checked on (`ucu`). The build scripts take each

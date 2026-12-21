@@ -1,4 +1,4 @@
-# Builds both mods against an installed copy of the game and writes one release zip per mod into dist\.
+# Builds the mods against an installed copy of the game and writes one release zip per mod into dist\.
 #   .\build.ps1 -BattleTechDir <UCU install with ModTek in Mods\ModTek>
 #   .\build.ps1 -BattleTechManaged <...\BattleTech_Data\Managed> -ModTekLib <...\Mods\ModTek\lib>
 param([string]$BattleTechDir, [string]$BattleTechManaged, [string]$ModTekLib)
@@ -14,7 +14,8 @@ $dist = Join-Path $root 'dist'
 if (Test-Path $dist) { Remove-Item $dist -Recurse -Force }
 $mods = @(
     @{ Name = 'AsyncBuildingLines'; Project = 'AsyncBuildingLines\AsyncBuildingLines.csproj'; Extra = @() },
-    @{ Name = 'FastPathing'; Project = 'FastPathing\src\FastPathing.csproj'; Extra = @('profiles') })
+    @{ Name = 'FastPathing'; Project = 'FastPathing\src\FastPathing.csproj'; Extra = @('profiles') },
+    @{ Name = 'FlashpointList'; Project = 'FlashpointList\FlashpointList.csproj'; Extra = @() })
 foreach ($mod in $mods) {
     $name = $mod.Name
     $out = Join-Path $dist "build\$name"

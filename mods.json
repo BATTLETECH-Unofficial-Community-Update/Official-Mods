@@ -22,6 +22,17 @@
                      "version":  "1.0.0",
                      "asset":  "FastPathing-1.0.0.zip",
                      "sha256":  "a91d15069103a61f3b83c5d7557bce63e64d8dae80d107aa7927b94d5db40dd3"
+                 },
+                 {
+                     "id":  "FlashpointList",
+                     "name":  "Flashpoint List",
+                     "description":  "Lists the available flashpoints on the starmap; click one to center the map on it.",
+                     "author":  "BTUCU",
+                     "folder":  "FlashpointList",
+                     "ucu":  "3.1.8",
+                     "version":  "1.0.0",
+                     "asset":  "FlashpointList-1.0.0.zip",
+                     "sha256":  "3137a3d40d954a3bdcb262a3dcf1947e7ddd5232c3d78f3f381134692d4ee10f"
                  }
              ],
     "modtek":  {
