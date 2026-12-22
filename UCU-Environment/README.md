@@ -63,7 +63,7 @@ Delete `Mods\UCU-Environment`. The mod saves nothing in your career.
 
 ## Report a problem
 
-Open an issue in the Official-Mods repository with your UCU version, your other mods, `Mods\.modtek\battletech_log.txt`, and `Player.log`.
+Open an issue at [issues.btucu.org](https://issues.btucu.org) with your UCU version, your other mods, `Mods\.modtek\battletech_log.txt`, and `Player.log`.
 
 ## AI Disclosure
 
@@ -71,8 +71,6 @@ Open an issue in the Official-Mods repository with your UCU version, your other 
 
 - **Art & 3D (Assisted):** Procedural 3D tree meshes and 2K Cycles-baked bark and foliage textures built in Blender 5.3 from AI-authored procedural scripts under human direction and visual review; no generative image or 3D models were used.
 - **Code & Data (Generated):** C# mod, Blender procedural geometry/Cycles bake scripts, and Unity AssetBundle builders written with AI under human direction and review.
-
-See the [UCP AI Disclosure Policy](https://github.com/BATTLETECH-Unofficial-Community-Update/BTUCP-Internal/blob/main/docs/specs/ai-disclosure.md) for definitions and filtering rules.
 
 ## Build & Asset Pipeline
 
