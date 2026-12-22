@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 190" width="760" height="190" role="img" aria-labelledby="t d">
+  <title id="t">AI disclosure for this mod</title>
+  <desc id="d">AI disclosure: Art &amp; 3D Assisted, Writing not involved, Voices not involved, Music &amp; SFX not involved, Code &amp; Data Generated.</desc>
+  <rect x="0.5" y="0.5" width="759" height="189" rx="10" fill="#ffffff" stroke="#d0d7de"/>
+  <text x="24" y="34" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="17" font-weight="700" fill="#1f2328">AI disclosure</text>
+
+  <g font-family="Segoe UI, Helvetica, Arial, sans-serif" text-anchor="middle">
+    <!-- Art &amp; 3D: Assisted -->
+    <rect x="24" y="54" width="132" height="114" rx="8" fill="#fff8c5" stroke="#bf8700" stroke-width="1.75"/>
+    <circle cx="90" cy="94" r="17" fill="#ffffff" stroke="#9a6700" stroke-width="2.4"/>
+    <path d="M90 77 A17 17 0 0 0 90 111 Z" fill="#bf8700"/>
+    <text x="90" y="134" font-size="14" font-weight="700" fill="#633c01">Art &amp; 3D</text>
+    <text x="90" y="154" font-size="12" font-weight="600" fill="#9a6700">Assisted</text>
+    <!-- Writing: not involved -->
+    <rect x="169" y="54" width="132" height="114" rx="8" fill="#f6f8fa" stroke="#d0d7de" stroke-width="1"/>
+    <circle cx="235" cy="94" r="17" fill="none" stroke="#8c959f" stroke-width="2.2"/>
+    <line x1="229" y1="94" x2="241" y2="94" stroke="#8c959f" stroke-width="2.4" stroke-linecap="round"/>
+    <text x="235" y="134" font-size="14" font-weight="600" fill="#1f2328">Writing</text>
+    <text x="235" y="154" font-size="12" fill="#656d76">not involved</text>
+    <!-- Voices: not involved -->
+    <rect x="314" y="54" width="132" height="114" rx="8" fill="#f6f8fa" stroke="#d0d7de" stroke-width="1"/>
+    <circle cx="380" cy="94" r="17" fill="none" stroke="#8c959f" stroke-width="2.2"/>
+    <line x1="374" y1="94" x2="386" y2="94" stroke="#8c959f" stroke-width="2.4" stroke-linecap="round"/>
+    <text x="380" y="134" font-size="14" font-weight="600" fill="#1f2328">Voices</text>
+    <text x="380" y="154" font-size="12" fill="#656d76">not involved</text>
+    <!-- Music &amp; SFX: not involved -->
+    <rect x="459" y="54" width="132" height="114" rx="8" fill="#f6f8fa" stroke="#d0d7de" stroke-width="1"/>
+    <circle cx="525" cy="94" r="17" fill="none" stroke="#8c959f" stroke-width="2.2"/>
+    <line x1="519" y1="94" x2="531" y2="94" stroke="#8c959f" stroke-width="2.4" stroke-linecap="round"/>
+    <text x="525" y="134" font-size="14" font-weight="600" fill="#1f2328">Music &amp; SFX</text>
+    <text x="525" y="154" font-size="12" fill="#656d76">not involved</text>
+    <!-- Code &amp; Data: Generated -->
+    <rect x="604" y="54" width="132" height="114" rx="8" fill="#ddf4ff" stroke="#0969da" stroke-width="2"/>
+    <circle cx="670" cy="94" r="17" fill="#0969da"/>
+    <path d="M670 84 L672.6 91.4 L680 94 L672.6 96.6 L670 104 L667.4 96.6 L660 94 L667.4 91.4 Z" fill="#ffffff"/>
+    <text x="670" y="134" font-size="14" font-weight="700" fill="#0550ae">Code &amp; Data</text>
+    <text x="670" y="154" font-size="12" font-weight="600" fill="#0550ae">Generated</text>
+  </g>
+</svg>

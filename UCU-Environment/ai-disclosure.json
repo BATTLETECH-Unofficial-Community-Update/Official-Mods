@@ -1,0 +1,21 @@
+{
+  "schema": 1,
+  "art": {
+    "level": "assisted",
+    "note": "Procedural 3D tree meshes and 2K Cycles-baked bark and foliage textures built in Blender 5.3 from AI-authored procedural scripts under human direction and visual review; no generative image or 3D models were used."
+  },
+  "writing": {
+    "level": "na"
+  },
+  "voices": {
+    "level": "na"
+  },
+  "audio": {
+    "level": "na"
+  },
+  "code": {
+    "level": "generated",
+    "note": "C# mod, Blender procedural geometry/Cycles bake scripts, and Unity AssetBundle builder written with AI under human direction and review."
+  },
+  "live": false
+}

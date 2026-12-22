@@ -1,0 +1,7 @@
+# Generated intermediate art assets (reproduced from art/*.py scripts; compiled AssetBundles live in bundle/)
+art/textures/
+art/models/
+art/renders/
+art/__pycache__/
+*.blend1
+*.tmp

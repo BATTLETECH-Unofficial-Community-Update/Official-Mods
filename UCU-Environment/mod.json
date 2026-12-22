@@ -1,0 +1,22 @@
+{
+  "Name": "UCU-Environment",
+  "Enabled": true,
+  "Version": "0.3.0",
+  "Description": "Replaces stock biome vegetation with 2-submesh high-detail procedural trees and 2K PBR foliage and bark textures across all BattleTech biomes (Highlands, Lowlands, Tundra, Polar, Jungle, Desert, and Badlands).",
+  "Author": "BTUCU",
+  "DLL": "UCU-Environment.dll",
+  "DLLEntryPoint": "UCUEnvironment.ModEntry.Init",
+  "DependsOn": [],
+  "ConflictsWith": [],
+  "Settings": {
+    "Enabled": true,
+    "ReplaceHighlandsTrees": true,
+    "ReplaceLowlandsTrees": true,
+    "ReplaceTundraPolarTrees": true,
+    "ReplaceJungleTrees": true,
+    "ReplaceDesertTrees": true,
+    "ReplaceBadlandsTrees": true,
+    "ExcludeAiGeneratedAssets": false,
+    "LogVerbose": false
+  }
+}
