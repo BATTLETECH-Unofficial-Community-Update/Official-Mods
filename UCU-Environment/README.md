@@ -47,7 +47,7 @@ Edit the `Settings` block in `mod.json` (or create an optional `settings.json` o
 
 ## Compatibility
 
-- Requires UCU 3.x with multi-submesh tree rendering support and the ModTek 5 that UCU ships.
+- Requires UCU 3.1.10 or later (multi-submesh tree rendering) and ModTek 4 or 5.
 - On older UCU builds without multi-submesh tree support, `UCU-Environment` logs an error and disables itself cleanly so retail trees remain intact.
 - Saves nothing in your career; safe to add or remove at any time.
 

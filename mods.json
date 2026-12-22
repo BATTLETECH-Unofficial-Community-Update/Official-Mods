@@ -10,7 +10,7 @@
                      "ucu":  "2.3.14",
                      "version":  "0.1.0",
                      "asset":  "AsyncBuildingLines-0.1.0.zip",
-                     "sha256":  "e9506d3374b098c86a2ed80cc9dfac02f28a97eb321d0b82db24fe8b44a9b962"
+                     "sha256":  "a3de0e86f17f51fec3a265296695ea917a93e496babc8628fb6f399a1c2befa0"
                  },
                  {
                      "id":  "FastPathing",
@@ -21,7 +21,7 @@
                      "ucu":  "2.3.14",
                      "version":  "1.0.0",
                      "asset":  "FastPathing-1.0.0.zip",
-                     "sha256":  "a91d15069103a61f3b83c5d7557bce63e64d8dae80d107aa7927b94d5db40dd3"
+                     "sha256":  "fc08286745e5f34d04b4e4eaba4f20d65412c095f0575680fb49797b14298a4c"
                  },
                  {
                      "id":  "FlashpointList",
@@ -32,7 +32,18 @@
                      "ucu":  "3.1.8",
                      "version":  "1.0.0",
                      "asset":  "FlashpointList-1.0.0.zip",
-                     "sha256":  "3137a3d40d954a3bdcb262a3dcf1947e7ddd5232c3d78f3f381134692d4ee10f"
+                     "sha256":  "c4e056e964c09466415a2e4671fa70bb9cdd9fa40e40754bc64122081acd207a"
+                 },
+                 {
+                     "id":  "UCU-Environment",
+                     "name":  "UCU Environment",
+                     "description":  "Replaces stock biome trees across all 7 biomes with higher-detail procedural meshes and 2K PBR bark and foliage textures.",
+                     "author":  "BTUCU",
+                     "folder":  "UCU-Environment",
+                     "ucu":  "3.1.10",
+                     "version":  "0.3.0",
+                     "asset":  "UCU-Environment-0.3.0.zip",
+                     "sha256":  "ec7bddc0cb0159d29fbc307578aa534761683498adad18eb29f0d2681b99e165"
                  }
              ],
     "modtek":  {

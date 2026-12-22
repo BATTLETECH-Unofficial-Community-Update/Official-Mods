@@ -15,7 +15,8 @@ if (Test-Path $dist) { Remove-Item $dist -Recurse -Force }
 $mods = @(
     @{ Name = 'AsyncBuildingLines'; Project = 'AsyncBuildingLines\AsyncBuildingLines.csproj'; Extra = @() },
     @{ Name = 'FastPathing'; Project = 'FastPathing\src\FastPathing.csproj'; Extra = @('profiles') },
-    @{ Name = 'FlashpointList'; Project = 'FlashpointList\FlashpointList.csproj'; Extra = @() })
+    @{ Name = 'FlashpointList'; Project = 'FlashpointList\FlashpointList.csproj'; Extra = @() },
+    @{ Name = 'UCU-Environment'; Project = 'UCU-Environment\UCU-Environment.csproj'; Extra = @('bundle', 'ai-disclosure.json', 'docs\ai-disclosure.svg') })
 foreach ($mod in $mods) {
     $name = $mod.Name
     $out = Join-Path $dist "build\$name"
@@ -23,7 +24,17 @@ foreach ($mod in $mods) {
     if ($LASTEXITCODE) { throw "$name did not build." }
     $folder = New-Item -ItemType Directory -Force (Join-Path $dist "stage\$name\$name")
     Copy-Item (Join-Path $out "$name.dll"), (Join-Path $root "$name\mod.json"), (Join-Path $root "$name\README.md"), (Join-Path $root 'LICENSE') $folder.FullName
-    foreach ($e in $mod.Extra) { Copy-Item (Join-Path $root "$name\$e") $folder.FullName -Recurse }
+    foreach ($e in $mod.Extra) {
+        $src = Join-Path $root "$name\$e"
+        $dst = Join-Path $folder.FullName $e
+        if (Test-Path $src -PathType Container) {
+            Copy-Item $src $folder.FullName -Recurse
+        } else {
+            $parent = Split-Path $dst -Parent
+            if ($parent -and -not (Test-Path $parent)) { $null = New-Item -ItemType Directory -Force $parent }
+            Copy-Item $src $dst
+        }
+    }
     $version = (Get-Content (Join-Path $root "$name\mod.json") -Raw | ConvertFrom-Json).Version
     $zip = Join-Path $dist "$name-$version.zip"
     # Entry by entry: Compress-Archive on Windows PowerShell 5.1 writes backslashes into entry names.
