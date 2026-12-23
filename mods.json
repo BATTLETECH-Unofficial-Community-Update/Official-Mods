@@ -35,6 +35,17 @@
                      "sha256":  "e970287e5a046a6fdba82cdf39b9eeaf5237a4606578b7d293cb9ba7c9307acb"
                  },
                  {
+                     "id":  "StoreFilters",
+                     "name":  "Store Filters",
+                     "description":  "Adds weight class and whole/parts filters, a name search, sorting and a count of what you own to the store.",
+                     "author":  "BTUCU",
+                     "folder":  "StoreFilters",
+                     "ucu":  "3.1.13",
+                     "version":  "1.0.0",
+                     "asset":  "StoreFilters-1.0.0.zip",
+                     "sha256":  "330c02c5b40112cac6d6d6d04b4e8ba0051ed8e35d1a2aaae8de2c5c7a19057f"
+                 },
+                 {
                      "id":  "UCU-Environment",
                      "name":  "UCU Environment",
                      "description":  "Replaces stock biome trees across all 7 biomes with higher-detail procedural meshes and 2K PBR bark and foliage textures.",

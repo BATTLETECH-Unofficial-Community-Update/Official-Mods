@@ -20,6 +20,7 @@ The mods in this repository are released under the [GNU General Public License, 
 | [AsyncBuildingLines](AsyncBuildingLines/README.md) | gkirkpatrick | Prepares building firing lines on a background thread while a unit dies | Experimental |
 | [FastPathing](FastPathing/README.md) | gkirkpatrick | Caches terrain slope checks and builds movement grids on worker threads | Experimental |
 | [FlashpointList](FlashpointList/README.md) | BTUCU | Lists the available flashpoints on the starmap and centers the map on the one you click | New |
+| [StoreFilters](StoreFilters/README.md) | BTUCU | Adds weight class and whole/parts filters, a name search, sorting and a count of what you own to the store | New |
 | [UCU-Environment](UCU-Environment/README.md) | BTUCU | Replaces stock biome trees across all 7 biomes with higher-detail procedural meshes and 2K PBR bark and foliage textures | New |
 
 [mods.json](mods.json) is a copy of the list that goes out with a release: each mod's one-line description, folder,

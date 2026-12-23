@@ -1,0 +1,11 @@
+{
+  "Name": "StoreFilters",
+  "Enabled": true,
+  "Version": "1.0.0",
+  "Description": "Adds weight class and whole/parts filters, a name search, sorting by price, tonnage or name, and a count of what you own to the store.",
+  "Author": "BTUCU",
+  "DLL": "StoreFilters.dll",
+  "DLLEntryPoint": "StoreFilters.Main.Init",
+  "DependsOn": [],
+  "ConflictsWith": []
+}
