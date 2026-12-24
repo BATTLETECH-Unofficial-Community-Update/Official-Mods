@@ -1,0 +1,16 @@
+{
+  "Name": "RadialWheels",
+  "Enabled": true,
+  "Version": "0.1.0",
+  "Description": "Two radial wheels in battle: hold a key or a controller trigger, point at an order or a unit, and let go.",
+  "Author": "BTUCU",
+  "DLL": "RadialWheels.dll",
+  "DLLEntryPoint": "RadialWheels.Main.Init",
+  "DependsOn": [],
+  "ConflictsWith": [],
+  "Settings": {
+    "ActionWheelKey": "C",
+    "LanceWheelKey": "X",
+    "Controller": true
+  }
+}
