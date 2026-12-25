@@ -38,6 +38,7 @@ namespace RadialWheels
             {
                 failed = true; // once, not every frame
                 wheel.Close();
+                GiveBackPad();
                 Main.Log.LogError("The wheels are off for this battle.", e);
             }
         }
@@ -46,7 +47,10 @@ namespace RadialWheels
         {
             if (!wheel.IsOpen)
             {
-                if (MayOpen()) TryOpen();
+                // B closes a wheel when it goes down, and the game's own Back acts when it comes up.
+                if (pad != null && !pad.Action2.IsPressed && !pad.Action2.WasReleased) GiveBackPad();
+                // Many players turn every official mod on, so without a gamepad the wheels and their keys stay out of the way.
+                if (UcuPointer.PadConnected && MayOpen()) TryOpen();
                 return;
             }
             if (!MayOpen() || pad != null && pad.Action2.WasPressed)
@@ -87,6 +91,7 @@ namespace RadialWheels
         {
             held = whileHeld;
             pad = device;
+            if (pad != null) UcuPointer.PadTaken = true;
             wheel.Open(kind, pad != null ? new Vector2(Screen.width, Screen.height) / 2f : (Vector2)Input.mousePosition);
         }
 
@@ -117,6 +122,16 @@ namespace RadialWheels
                 || focus.GetComponent<UnityEngine.UI.InputField>() != null);
         }
 
-        private void OnDisable() => wheel?.Close();
+        private void OnDisable()
+        {
+            wheel?.Close();
+            GiveBackPad();
+        }
+
+        private void GiveBackPad()
+        {
+            if (pad != null) UcuPointer.PadTaken = false;
+            pad = null;
+        }
     }
 }

@@ -4,7 +4,9 @@ A ModTek mod for BATTLETECH: Unofficial Community Update (UCU), by the BTUCU pro
 
 ## What it does
 
-It adds two radial wheels to battles. Hold a key, point at an item and let go.
+It adds two radial wheels to battles for players with a controller. Hold a trigger or a key, point at an item and let go.
+
+Without a controller connected the mod does nothing, its keys included. You can plug one in or out at any time.
 
 | Wheel | Key | Controller | Items |
 |---|---|---|---|
@@ -19,8 +21,8 @@ press the right face button (B or Circle) to cancel.
 
 ## Controllers
 
-UCU itself doesn't support controllers yet, so the controller column only works where the game already recognizes yours. The
-keys work without one.
+The mod needs UCU 3.2.3 or later, the first version with controller support. A flight stick or a wheel doesn't count as a
+controller.
 
 ## Settings
 
@@ -38,7 +40,7 @@ The game doesn't know about these keys. If you've bound `C` or `X` to something 
 
 | | |
 |---|---|
-| UCU | Windows, 3.2.2-3B, on its own. A skirmish with three 'Mechs: opening both wheels by key, taking Sprint and Move, choosing another unit, and closing a wheel in the middle. The action wheel also with a simulated controller: taking Sprint and canceling. |
+| UCU | Windows, a test build of 3.2.3-3B, on its own. A skirmish with three 'Mechs and a simulated controller: opening both wheels by key, taking Sprint and Move, choosing another unit, and closing a wheel in the middle; on the controller, taking Sprint and canceling. Without a controller the key does nothing. |
 | Not tested | A real controller, the lance wheel on a controller, the other actions, other mod packs, co-op, macOS, native Linux, Proton |
 | Needs | The ModTek 5 that UCU 3.x ships |
 
