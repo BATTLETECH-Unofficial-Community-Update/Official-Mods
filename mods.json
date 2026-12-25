@@ -35,6 +35,17 @@
                      "sha256":  "e970287e5a046a6fdba82cdf39b9eeaf5237a4606578b7d293cb9ba7c9307acb"
                  },
                  {
+                     "id":  "ModOptions",
+                     "name":  "Mod Options",
+                     "description":  "Adds an in-game Mod Options screen to the Escape menu for configuring ModTek mod settings.",
+                     "author":  "BTUCU",
+                     "folder":  "ModOptions",
+                     "ucu":  "2.3.14",
+                     "version":  "0.4.0",
+                     "url":  "https://github.com/BATTLETECH-Unofficial-Community-Update/Mod-Options/releases/download/v0.4.0/ModOptions-0.4.0.zip",
+                     "sha256":  "9b17d0f85796b7022e4407ec05bb74968e4d7c5947ebb36a9368a289934a1229"
+                 },
+                 {
                      "id":  "RadialWheels",
                      "name":  "Radial Wheels",
                      "description":  "For controllers: two radial wheels in battle, one for orders and one for your units. Does nothing without a controller.",

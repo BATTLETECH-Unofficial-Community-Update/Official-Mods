@@ -44,10 +44,11 @@ done
 
 # Zips and the index, as build.ps1 and write-index.ps1 make them.
 "$python" - "$(native "$root")" <<'PY'
-import hashlib, json, os, sys, zipfile
+import hashlib, json, os, re, sys, zipfile
 
 root = sys.argv[1]
 dist = os.path.join(root, 'dist')
+org_releases = 'https://github.com/BATTLETECH-Unofficial-Community-Update/'
 
 
 def load(path):
@@ -57,6 +58,16 @@ def load(path):
 
 index = load(os.path.join(root, 'mods.json'))
 for mod in index['mods']:
+    if mod.get('url'):
+        url = mod['url']
+        idx = url.find('/releases/download/', len(org_releases))
+        if not url.startswith(org_releases) or idx <= len(org_releases):
+            raise SystemExit('External mod %s url must point to a release asset under %s: %s' % (mod['id'], org_releases, url))
+        if not mod.get('version') or not re.fullmatch(r'[0-9a-fA-F]{64}', mod.get('sha256', '')):
+            raise SystemExit('External mod %s must declare version and a 64-hex sha256.' % mod['id'])
+        mod['sha256'] = mod['sha256'].lower()
+        print('%s  %s' % (mod['sha256'], url))
+        continue
     name = mod['folder']
     source = os.path.join(root, name)
     mod['version'] = load(os.path.join(source, 'mod.json'))['Version']

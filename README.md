@@ -24,9 +24,18 @@ The mods in this repository are released under the [GNU General Public License, 
 | [StoreFilters](StoreFilters/README.md) | BTUCU | Adds weight class and whole/parts filters, a name search, sorting and a count of what you own to the store | New |
 | [UCU-Environment](UCU-Environment/README.md) | BTUCU | Replaces stock biome trees across all 7 biomes with higher-detail procedural meshes and 2K PBR bark and foliage textures | New |
 
+## Official mods in their own repositories
+
+These are also listed in [mods.json](mods.json) and offered in the UCU launcher, pinned by SHA-256 to their own GitHub releases:
+
+| Mod | Author | What it does | Repository |
+|---|---|---|---|
+| [Mod Options](https://github.com/BATTLETECH-Unofficial-Community-Update/Mod-Options) | BTUCU | Adds an in-game Mod Options screen to the Escape menu for configuring ModTek mod settings | [Mod-Options](https://github.com/BATTLETECH-Unofficial-Community-Update/Mod-Options) |
+
 [mods.json](mods.json) is a copy of the list that goes out with a release: each mod's one-line description, folder,
-release zip with its SHA-256, and the lowest UCU version it has been checked on (`ucu`). The build scripts take each
-mod's name, description, author and `ucu` from it.
+release zip (or pinned release URL in another UCU org repository) with its SHA-256, and the lowest UCU version it has
+been checked on (`ucu`). The build scripts take each mod's name, description, author and `ucu` from it (and keep the
+pinned `version`, `url` and `sha256` of mods hosted in their own repositories).
 
 ## Install a mod
 
