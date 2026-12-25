@@ -1,0 +1,20 @@
+{
+  "_comment": "Player-facing UI strings for FlashpointList. Uses UcuModStrings ({token} named placeholders).",
+  "header": {
+    "title": "Flashpoints",
+    "available": "{count} Available"
+  },
+  "column": {
+    "difficulty": "Difficulty",
+    "flashpoint": "Flashpoint",
+    "employer": "Employer",
+    "expires": "Expires",
+    "travel": "Travel"
+  },
+  "status": {
+    "active": "Active"
+  },
+  "value": {
+    "days": "{days} Days"
+  }
+}

@@ -46,6 +46,12 @@ namespace FlashpointList
         private readonly Queue<Row> searches = new Queue<Row>(); // rows whose travel days are still to come
         private SimGameState sim;
         private Action<Flashpoint> onSelected;
+        private LocalizableText headerTitle;
+        private LocalizableText difficultyHeader;
+        private LocalizableText nameHeader;
+        private LocalizableText employerHeader;
+        private LocalizableText expiresHeader;
+        private LocalizableText travelHeader;
         private LocalizableText caption;
         private Transform arrow;
         private RectTransform list;
@@ -92,7 +98,7 @@ namespace FlashpointList
             header.anchorMin = header.anchorMax = new Vector2(0f, 1f);
             header.pivot = new Vector2(0f, 0.5f);
             header.anchoredPosition = HeaderPosition;
-            transform.Find("FilterStoreName").GetComponent<LocalizableText>().SetText("Flashpoints");
+            headerTitle = transform.Find("FilterStoreName").GetComponent<LocalizableText>();
             caption = transform.Find("selectedItemLabel").GetComponent<LocalizableText>();
             arrow = transform.Find("Arrow");
 
@@ -116,11 +122,34 @@ namespace FlashpointList
             var unused = titles.GetComponent<Toggle>();
             unused.SetIsOnWithoutNotify(false);
             unused.interactable = false;
-            AddCell(titles, SkullsWidth).SetText("Difficulty");
-            AddCell(titles, NameWidth).SetText("Flashpoint");
-            AddCell(titles, EmployerWidth).SetText("Employer");
-            AddCell(titles, DaysWidth).SetText("Expires");
-            AddCell(titles, DaysWidth).SetText("Travel");
+            difficultyHeader = AddCell(titles, SkullsWidth);
+            nameHeader = AddCell(titles, NameWidth);
+            employerHeader = AddCell(titles, EmployerWidth);
+            expiresHeader = AddCell(titles, DaysWidth);
+            travelHeader = AddCell(titles, DaysWidth);
+            ApplyStaticText();
+            UcuModStrings.CultureChanged += OnCultureChanged;
+        }
+
+        private void OnDestroy()
+        {
+            UcuModStrings.CultureChanged -= OnCultureChanged;
+        }
+
+        private void OnCultureChanged(Localize.Strings.Culture _)
+        {
+            ApplyStaticText();
+            if (sim != null && sim.Starmap != null) Refresh();
+        }
+
+        private void ApplyStaticText()
+        {
+            headerTitle.SetText(ModStrings.Catalog.Get("header.title"));
+            difficultyHeader.SetText(ModStrings.Catalog.Get("column.difficulty"));
+            nameHeader.SetText(ModStrings.Catalog.Get("column.flashpoint"));
+            employerHeader.SetText(ModStrings.Catalog.Get("column.employer"));
+            expiresHeader.SetText(ModStrings.Catalog.Get("column.expires"));
+            travelHeader.SetText(ModStrings.Catalog.Get("column.travel"));
         }
 
         private Transform AddRow(string rowName)
@@ -165,7 +194,8 @@ namespace FlashpointList
         {
             List<Flashpoint> flashpoints = sim.AvailableFlashpoints.FindAll(f => f.CurStatus != Flashpoint.Status.WAITING_FOR_DATA);
             gameObject.SetActive(flashpoints.Count > 0);
-            caption.SetText("{0} Available", flashpoints.Count);
+            // Uses Catalog.Get instead of Catalog.Format so net472 builds avoid CS1705 against net10 Assembly-CSharp's System.Runtime types.
+            caption.SetText(ModStrings.Catalog.Get("header.available").Replace("{count}", flashpoints.Count.ToString()));
             while (rows.Count < flashpoints.Count) rows.Add(AddFlashpointRow());
             for (int i = 0; i < rows.Count; i++)
             {
@@ -228,9 +258,9 @@ namespace FlashpointList
         // The game's flashpoint popup gives no expiration for the active flashpoint or the Heavy Metal campaign either.
         private void ShowExpiration(Row row)
         {
-            if (row.Flashpoint == sim.ActiveFlashpoint) row.Expires.SetText("Active");
+            if (row.Flashpoint == sim.ActiveFlashpoint) row.Expires.SetText(ModStrings.Catalog.Get("status.active"));
             else if (row.Flashpoint.Def.isHeavyMetalCampaign) row.Expires.SetText(None);
-            else row.Expires.SetText("{0} Days", row.Flashpoint.GetRemainingTime());
+            else row.Expires.SetText(ModStrings.Catalog.Get("value.days").Replace("{days}", row.Flashpoint.GetRemainingTime().ToString()));
         }
 
         private void ShowTravelDays()
@@ -242,7 +272,7 @@ namespace FlashpointList
                 StarSystem target = row.Flashpoint.CurSystem;
                 if (target.ID == sim.CurSystem.ID)
                 {
-                    row.Travel.SetText("{0} Days", target.JumpDistance - sim.Starmap.DistanceToJumpship()); // what is left of the way in to the planet
+                    row.Travel.SetText(ModStrings.Catalog.Get("value.days").Replace("{days}", (target.JumpDistance - sim.Starmap.DistanceToJumpship()).ToString())); // what is left of the way in to the planet
                 }
                 else if (sim.Starmap.CanTravelToNode(target.ID))
                 {
@@ -276,7 +306,7 @@ namespace FlashpointList
             // Out to the JumpShip, a recharge at every system but the last, and in to the planet: the days the starmap shows for a selected system.
             int days = starmap.DistanceToJumpship() + target.JumpDistance;
             for (int i = 0; i < route.path.Count - 1; i++) days += ((StarSystemNode)route.path[i]).Cost;
-            row.Travel.SetText("{0} Days", days);
+            row.Travel.SetText(ModStrings.Catalog.Get("value.days").Replace("{days}", days.ToString()));
         }
 
         public void OnPointerClick(PointerEventData eventData)

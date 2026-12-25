@@ -15,9 +15,9 @@ if (Test-Path $dist) { Remove-Item $dist -Recurse -Force }
 $mods = @(
     @{ Name = 'AsyncBuildingLines'; Project = 'AsyncBuildingLines\AsyncBuildingLines.csproj'; Extra = @() },
     @{ Name = 'FastPathing'; Project = 'FastPathing\src\FastPathing.csproj'; Extra = @('profiles') },
-    @{ Name = 'FlashpointList'; Project = 'FlashpointList\FlashpointList.csproj'; Extra = @() },
+    @{ Name = 'FlashpointList'; Project = 'FlashpointList\FlashpointList.csproj'; Extra = @('localization') },
     @{ Name = 'RadialWheels'; Project = 'RadialWheels\RadialWheels.csproj'; Extra = @() },
-    @{ Name = 'StoreFilters'; Project = 'StoreFilters\StoreFilters.csproj'; Extra = @() },
+    @{ Name = 'StoreFilters'; Project = 'StoreFilters\StoreFilters.csproj'; Extra = @('localization') },
     @{ Name = 'UCU-Environment'; Project = 'UCU-Environment\UCU-Environment.csproj'; Extra = @('bundle', 'ai-disclosure.json', 'docs\ai-disclosure.svg') })
 foreach ($mod in $mods) {
     $name = $mod.Name

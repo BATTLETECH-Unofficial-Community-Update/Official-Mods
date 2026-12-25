@@ -19,9 +19,14 @@ namespace StoreFilters
     internal sealed class StoreSort : IComparer<InventoryDataObject_BASE>
     {
         // In the order of SortBy.
-        internal static readonly List<string> Titles = new List<string>
+        internal static List<string> GetTitles() => new List<string>
         {
-            "Sort: Type", "Price: Low to High", "Price: High to Low", "Tonnage: Low to High", "Tonnage: High to Low", "Sort: Name"
+            ModStrings.Catalog.Get("sort.type"),
+            ModStrings.Catalog.Get("sort.priceAsc"),
+            ModStrings.Catalog.Get("sort.priceDesc"),
+            ModStrings.Catalog.Get("sort.tonnageAsc"),
+            ModStrings.Catalog.Get("sort.tonnageDesc"),
+            ModStrings.Catalog.Get("sort.name")
         };
 
         private static readonly Regex Numbers = new Regex("[0-9]+");

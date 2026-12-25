@@ -15,6 +15,7 @@ namespace StoreFilters
         private const float RightMargin = 16f;
 
         private LocalizableText number;
+        private LocalizableText title;
         private SimGameState sim;
         private MechComponentDef item;
         private int countedAtFunds;
@@ -46,7 +47,11 @@ namespace StoreFilters
             foreach (LocalizableText text in box.GetComponentsInChildren<LocalizableText>(true))
             {
                 if (text.name == partsNumber.name) count.number = text;
-                else text.SetText("Owned");
+                else
+                {
+                    count.title = text;
+                    text.SetText(ModStrings.Catalog.Get("owned.label"));
+                }
             }
             box.SetActive(true);
             return count;
@@ -55,6 +60,7 @@ namespace StoreFilters
         private void Refresh()
         {
             countedAtFunds = sim.Funds;
+            if (title != null) title.SetText(ModStrings.Catalog.Get("owned.label"));
             int owned = sim.GetItemCount(item.Description.Id, SimGameState.GetTypeFromComponent(item), SimGameState.ItemCountType.UNDAMAGED_ONLY);
             number.SetText("{0}", owned);
         }

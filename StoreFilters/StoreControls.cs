@@ -45,7 +45,29 @@ namespace StoreFilters
         private sealed class MechButton
         {
             public HBSToggle Toggle;
+            public LocalizableText Label;
+            public HBSTooltip Tooltip;
+            public string LabelKey;
+            public string TooltipKey;
             public Func<bool> Picked;
+        }
+
+        private static class TextKeys
+        {
+            public const string FilterAll = "filter.all";
+            public const string FilterAllTooltip = "filter.allTooltip";
+            public const string FilterLight = "filter.light";
+            public const string FilterLightTooltip = "filter.lightTooltip";
+            public const string FilterMedium = "filter.medium";
+            public const string FilterMediumTooltip = "filter.mediumTooltip";
+            public const string FilterHeavy = "filter.heavy";
+            public const string FilterHeavyTooltip = "filter.heavyTooltip";
+            public const string FilterAssault = "filter.assault";
+            public const string FilterAssaultTooltip = "filter.assaultTooltip";
+            public const string FilterWhole = "filter.whole";
+            public const string FilterWholeTooltip = "filter.wholeTooltip";
+            public const string FilterParts = "filter.parts";
+            public const string FilterPartsTooltip = "filter.partsTooltip";
         }
 
         private const float ListRowHeight = 40f;
@@ -84,6 +106,8 @@ namespace StoreFilters
         private GameObject mechRow;
         private GameObject listRow;
         private HBS_InputField search;
+        private LocalizableText searchPrompt;
+        private HBSTooltip searchTooltip;
         private HBS_Dropdown sort;
         private SortBy sortBy;
         private bool buttonsStale;
@@ -125,6 +149,38 @@ namespace StoreFilters
             // Last, so that a part that isn't there leaves the list where it was.
             listRect.offsetMax -= new Vector2(0f, ListRowHeight);
             frame.offsetMax -= new Vector2(0f, ListRowHeight);
+            UcuModStrings.CultureChanged += OnCultureChanged;
+        }
+
+        private void OnDestroy()
+        {
+            UcuModStrings.CultureChanged -= OnCultureChanged;
+        }
+
+        private void OnCultureChanged(Localize.Strings.Culture _)
+        {
+            ApplyText();
+        }
+
+        private void ApplyText()
+        {
+            foreach (MechButton button in mechButtons)
+            {
+                button.Label.SetText(ModStrings.Catalog.Get(button.LabelKey));
+                if (button.Tooltip != null)
+                    button.Tooltip.SetDefaultStateData(TooltipUtilities.GetStateDataFromObject(ModStrings.Catalog.Get(button.TooltipKey)));
+            }
+            if (searchPrompt != null) searchPrompt.SetText(ModStrings.Catalog.Get("search.placeholder"));
+            if (searchTooltip != null)
+                searchTooltip.SetDefaultStateData(TooltipUtilities.GetStateDataFromObject(ModStrings.Catalog.Get("search.tooltip")));
+            if (sort != null)
+            {
+                int selected = sort.value;
+                sort.ClearOptions();
+                sort.AddOptions(StoreSort.GetTitles());
+                sort.value = selected;
+                sort.RefreshShownValue();
+            }
         }
 
         private void AddMechRow()
@@ -140,40 +196,40 @@ namespace StoreFilters
             row.sizeDelta = icons.sizeDelta;
 
             float left = RowMargin;
-            AddMechButton(source, ref left, "All", "Show every weight class, whole 'Mechs and parts",
+            AddMechButton(source, ref left, "All", TextKeys.FilterAll, TextKeys.FilterAllTooltip,
                 () => filter.Weight == null && filter.Kind == MechKind.Any,
                 () =>
                 {
                     filter.Weight = null;
                     filter.Kind = MechKind.Any;
                 });
-            AddWeightButton(source, ref left, "Light", WeightClass.LIGHT);
-            AddWeightButton(source, ref left, "Medium", WeightClass.MEDIUM);
-            AddWeightButton(source, ref left, "Heavy", WeightClass.HEAVY);
-            AddWeightButton(source, ref left, "Assault", WeightClass.ASSAULT);
+            AddWeightButton(source, ref left, "Light", TextKeys.FilterLight, TextKeys.FilterLightTooltip, WeightClass.LIGHT);
+            AddWeightButton(source, ref left, "Medium", TextKeys.FilterMedium, TextKeys.FilterMediumTooltip, WeightClass.MEDIUM);
+            AddWeightButton(source, ref left, "Heavy", TextKeys.FilterHeavy, TextKeys.FilterHeavyTooltip, WeightClass.HEAVY);
+            AddWeightButton(source, ref left, "Assault", TextKeys.FilterAssault, TextKeys.FilterAssaultTooltip, WeightClass.ASSAULT);
             left += GroupGap;
-            AddKindButton(source, ref left, "Whole", "Show whole 'Mechs only", MechKind.Whole);
-            AddKindButton(source, ref left, "Parts", "Show 'Mech parts only", MechKind.Parts);
+            AddKindButton(source, ref left, "Whole", TextKeys.FilterWhole, TextKeys.FilterWholeTooltip, MechKind.Whole);
+            AddKindButton(source, ref left, "Parts", TextKeys.FilterParts, TextKeys.FilterPartsTooltip, MechKind.Parts);
         }
 
-        private void AddWeightButton(HBSToggle source, ref float left, string label, WeightClass weight)
+        private void AddWeightButton(HBSToggle source, ref float left, string objectName, string labelKey, string tooltipKey, WeightClass weight)
         {
-            AddMechButton(source, ref left, label, $"Show {label.ToLowerInvariant()} 'Mechs only",
+            AddMechButton(source, ref left, objectName, labelKey, tooltipKey,
                 () => filter.Weight == weight,
                 () => filter.Weight = filter.Weight == weight ? (WeightClass?)null : weight);
         }
 
-        private void AddKindButton(HBSToggle source, ref float left, string label, string tooltip, MechKind kind)
+        private void AddKindButton(HBSToggle source, ref float left, string objectName, string labelKey, string tooltipKey, MechKind kind)
         {
-            AddMechButton(source, ref left, label, tooltip,
+            AddMechButton(source, ref left, objectName, labelKey, tooltipKey,
                 () => filter.Kind == kind,
                 () => filter.Kind = filter.Kind == kind ? MechKind.Any : kind);
         }
 
-        private void AddMechButton(HBSToggle source, ref float left, string label, string tooltip, Func<bool> picked, Action pick)
+        private void AddMechButton(HBSToggle source, ref float left, string objectName, string labelKey, string tooltipKey, Func<bool> picked, Action pick)
         {
             HBSToggle toggle = Instantiate(source, mechRow.transform, false);
-            toggle.name = label;
+            toggle.name = objectName;
             toggle.SetParent(null); // out of the icons' radio set: Refresh marks the picked buttons
             var rect = (RectTransform)toggle.transform;
             rect.anchorMin = rect.anchorMax = new Vector2(0f, 0.5f);
@@ -184,9 +240,9 @@ namespace StoreFilters
 
             var text = toggle.transform.Find("bg_fill/bttn_text").GetComponent<LocalizableText>();
             text.textWrappingMode = TextWrappingModes.NoWrap;
-            text.SetText(label);
+            text.SetText(ModStrings.Catalog.Get(labelKey));
             var hint = toggle.GetComponent<HBSTooltip>();
-            if (hint != null) hint.SetDefaultStateData(TooltipUtilities.GetStateDataFromObject(tooltip));
+            if (hint != null) hint.SetDefaultStateData(TooltipUtilities.GetStateDataFromObject(ModStrings.Catalog.Get(tooltipKey)));
 
             // New events: the copy still has the "All" icon's.
             toggle.OnDoubleClicked = new UnityEvent();
@@ -197,7 +253,7 @@ namespace StoreFilters
                 Refresh();
             });
             toggle.gameObject.SetActive(true); // the icon it was copied from is off on the ALL tab
-            mechButtons.Add(new MechButton { Toggle = toggle, Picked = picked });
+            mechButtons.Add(new MechButton { Toggle = toggle, Label = text, Tooltip = hint, LabelKey = labelKey, TooltipKey = tooltipKey, Picked = picked });
         }
 
         private void AddListRow(RectTransform listRect, RectTransform frame)
@@ -220,7 +276,7 @@ namespace StoreFilters
             listRow.SetActive(true);
 
             sort.ClearOptions();
-            sort.AddOptions(StoreSort.Titles);
+            sort.AddOptions(StoreSort.GetTitles());
             sort.value = 0;
             sort.RefreshShownValue();
             sort.onValueChanged.AddListener(OnSortPicked);
@@ -233,8 +289,8 @@ namespace StoreFilters
             DestroyImmediate(box.GetComponent<HBS_Dropdown>());
             DestroyImmediate(box.transform.Find("Template").gameObject);
             DestroyImmediate(box.transform.Find("icon_arrow").gameObject);
-            var hint = box.GetComponent<HBSTooltip>();
-            if (hint != null) hint.SetDefaultStateData(TooltipUtilities.GetStateDataFromObject("Show only items with these words in their name"));
+            searchTooltip = box.GetComponent<HBSTooltip>();
+            if (searchTooltip != null) searchTooltip.SetDefaultStateData(TooltipUtilities.GetStateDataFromObject(ModStrings.Catalog.Get("search.tooltip")));
 
             var view = new GameObject("view", typeof(RectTransform), typeof(RectMask2D));
             var viewRect = (RectTransform)view.transform;
@@ -266,7 +322,8 @@ namespace StoreFilters
                 filter.Search(words);
                 Refresh();
             });
-            prompt.SetText("Search by name");
+            searchPrompt = prompt;
+            prompt.SetText(ModStrings.Catalog.Get("search.placeholder"));
             return field;
         }
 

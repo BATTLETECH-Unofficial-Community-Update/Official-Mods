@@ -1,0 +1,34 @@
+{
+  "_comment": "Player-facing UI strings for StoreFilters. Uses UcuModStrings ({token} named placeholders).",
+  "owned": {
+    "label": "Owned"
+  },
+  "filter": {
+    "all": "All",
+    "allTooltip": "Show every weight class, whole 'Mechs and parts",
+    "light": "Light",
+    "lightTooltip": "Show light 'Mechs only",
+    "medium": "Medium",
+    "mediumTooltip": "Show medium 'Mechs only",
+    "heavy": "Heavy",
+    "heavyTooltip": "Show heavy 'Mechs only",
+    "assault": "Assault",
+    "assaultTooltip": "Show assault 'Mechs only",
+    "whole": "Whole",
+    "wholeTooltip": "Show whole 'Mechs only",
+    "parts": "Parts",
+    "partsTooltip": "Show 'Mech parts only"
+  },
+  "search": {
+    "placeholder": "Search by name",
+    "tooltip": "Show only items with these words in their name"
+  },
+  "sort": {
+    "type": "Sort: Type",
+    "priceAsc": "Price: Low to High",
+    "priceDesc": "Price: High to Low",
+    "tonnageAsc": "Tonnage: Low to High",
+    "tonnageDesc": "Tonnage: High to Low",
+    "name": "Sort: Name"
+  }
+}

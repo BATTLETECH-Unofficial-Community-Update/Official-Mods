@@ -10,6 +10,7 @@ namespace FlashpointList
 
         public static void Init(string directory, string settings)
         {
+            ModStrings.Init(directory);
             var harmony = new Harmony("btucu.flashpointlist");
             try
             {
