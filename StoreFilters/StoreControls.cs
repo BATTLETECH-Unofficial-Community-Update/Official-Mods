@@ -86,6 +86,10 @@ namespace StoreFilters
         private static readonly AccessTools.FieldRef<ListWidget, HBS_Dropdown> GameDropdown = AccessTools.FieldRefAccess<ListWidget, HBS_Dropdown>("filterDropdown");
         private static readonly AccessTools.FieldRef<ListWidget, Category> CurrentTab = AccessTools.FieldRefAccess<ListWidget, Category>("currentInventoryCategory");
         private static readonly AccessTools.FieldRef<SG_Shop_Screen, bool> IsBuying = AccessTools.FieldRefAccess<SG_Shop_Screen, bool>("isInBuyingState");
+        private static readonly AccessTools.FieldRef<HBSListViewCustom<InventoryItemElement, InventoryDataObject_BASE>, RectTransform> ListContent =
+            AccessTools.FieldRefAccess<HBSListViewCustom<InventoryItemElement, InventoryDataObject_BASE>, RectTransform>("_content");
+        private static readonly AccessTools.FieldRef<HBSLoopScrollRect<InventoryItemElement, InventoryDataObject_BASE>, float> ListContentY =
+            AccessTools.FieldRefAccess<HBSLoopScrollRect<InventoryItemElement, InventoryDataObject_BASE>, float>("_defaultY");
 
         private static readonly IconFilter[] Icons =
         {
@@ -147,8 +151,13 @@ namespace StoreFilters
             AddListRow(listRect, frame);
 
             // Last, so that a part that isn't there leaves the list where it was.
+            var view = (RectTransform)ListContent(list).parent;
+            float top = view.rect.yMax;
             listRect.offsetMax -= new Vector2(0f, ListRowHeight);
             frame.offsetMax -= new Vector2(0f, ListRowHeight);
+            // The list keeps the height it put its rows at before the resize. Left there, the first row's quantity, drawn above
+            // the row, is cut off.
+            ListContentY(list) += view.rect.yMax - top;
             UcuModStrings.CultureChanged += OnCultureChanged;
         }
 
