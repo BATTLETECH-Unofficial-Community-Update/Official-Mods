@@ -1,5 +1,5 @@
 {
-  "Name": "UCU-RallyPoint",
+  "Name": "Rally Point",
   "Enabled": true,
   "Version": "0.1.0",
   "Description": "Set a pre-contact rally point on the battlefield and advance your units toward it in formation at the slowest unit's pace.",

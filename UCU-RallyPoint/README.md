@@ -1,4 +1,4 @@
-# UCU-RallyPoint
+# Rally Point
 
 A quality-of-life mod for HBS' BATTLETECH by the UCU team, but it does not require UCU.
 
@@ -29,7 +29,7 @@ Requires ModTek v4 or later.
 
 ## Install (UCU)
 
-Select UCU-RallyPoint using the Official Mods button.
+Select Rally Point using the Official Mods button.
 
 ## Install (Retail)
 

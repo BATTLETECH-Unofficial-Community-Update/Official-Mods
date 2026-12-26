@@ -80,14 +80,14 @@
                  },
                  {
                      "id":  "UCU-RallyPoint",
-                     "name":  "UCU Rally Point",
+                     "name":  "Rally Point",
                      "description":  "Sets a pre-contact rally point on the battlefield and advances your units toward it in formation at the slowest unit\u0027s pace.",
                      "author":  "BTUCU",
                      "folder":  "UCU-RallyPoint",
                      "ucu":  "3.2.6",
                      "version":  "0.1.0",
                      "asset":  "UCU-RallyPoint-0.1.0.zip",
-                     "sha256":  "8a98d8ef1c203ae3f32e0746a93422108e39589186de845f1d02aa7c990fbf4c"
+                     "sha256":  "5e29bcb1c0ff8c416bfde03c78c57a6bcb53d892bcb97584c911df83a78314be"
                  }
              ],
     "modtek":  {
