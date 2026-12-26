@@ -34,8 +34,8 @@ Select UCU-RallyPoint using the Official Mods button.
 ## Install (Retail)
 
 1. Close the game.
-2. Unzip into the `Mods` folder of your UCU install, so that you get `Mods\UCU-RallyPoint\mod.json`.
-3. Start UCU.
+2. Unzip into the `Mods` folder of your Battletech install, so that you get `Mods\UCU-RallyPoint\mod.json`.
+3. Start Battletech.
 
 ## Remove
 
