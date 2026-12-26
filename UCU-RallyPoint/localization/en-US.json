@@ -1,0 +1,19 @@
+{
+  "button.set": "SET RALLY POINT",
+  "button.movePoint": "CHANGE RALLY POINT",
+  "button.picking": "CLICK MAP (ESC TO CANCEL)",
+  "button.advance": "MOVE TO RALLY POINT ({key})",
+  "button.advanceNoKey": "MOVE TO RALLY POINT",
+  "button.preparing": "PLANNING ROUTE...",
+  "button.clear": "CLEAR",
+  "tooltip.set": "Click a location on the battlefield to set a pre-contact rally point for your lance.",
+  "tooltip.movePoint": "Click a new location on the battlefield to move the rally point.",
+  "tooltip.picking": "Left-click the battlefield to place the rally point. Right-click or press Escape to cancel.",
+  "tooltip.advance": "Advance all ready units toward the rally point in formation at the slowest unit's pace ({key}).",
+  "tooltip.advanceDisabled": "No ready units available to advance toward the rally point this round.",
+  "tooltip.clear": "Remove the current rally point.",
+  "hint.picking": "When activated each turn, all of your units will automatically move toward the rally point in roughly the formation they are currently in, at the speed of the slowest unit.",
+  "floatie.rallySet": "RALLY POINT SET",
+  "floatie.rallyCancelled": "RALLY POINT CANCELLED",
+  "floatie.rallyContact": "CONTACT — RALLY CLEARED"
+}

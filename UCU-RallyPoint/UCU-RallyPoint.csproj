@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <Reference Include="Assembly-CSharp" HintPath="$(BattleTechManaged)/Assembly-CSharp.dll" Private="false"/>
+    <Reference Include="0Harmony" HintPath="$(ModTekLib)/0Harmony.dll" Private="false"/>
+    <Reference Include="Assembly-CSharp-firstpass" HintPath="$(BattleTechManaged)/Assembly-CSharp-firstpass.dll" Private="false"/>
+    <Reference Include="Newtonsoft.Json" HintPath="$(BattleTechManaged)/Newtonsoft.Json.dll" Private="false"/>
+    <Reference Include="UnityEngine.CoreModule" HintPath="$(BattleTechManaged)/UnityEngine.CoreModule.dll" Private="false"/>
+    <Reference Include="UnityEngine.InputLegacyModule" Condition="Exists('$(BattleTechManaged)/UnityEngine.InputLegacyModule.dll')" HintPath="$(BattleTechManaged)/UnityEngine.InputLegacyModule.dll" Private="false"/>
+    <Reference Include="UnityEngine.TextRenderingModule" Condition="Exists('$(BattleTechManaged)/UnityEngine.TextRenderingModule.dll')" HintPath="$(BattleTechManaged)/UnityEngine.TextRenderingModule.dll" Private="false"/>
+    <Reference Include="UnityEngine.UI" HintPath="$(BattleTechManaged)/UnityEngine.UI.dll" Private="false"/>
+    <Reference Include="UnityEngine.UIModule" HintPath="$(BattleTechManaged)/UnityEngine.UIModule.dll" Private="false"/>
+    <Reference Include="Unity.TextMeshPro" Condition="Exists('$(BattleTechManaged)/Unity.TextMeshPro.dll')" HintPath="$(BattleTechManaged)/Unity.TextMeshPro.dll" Private="false"/>
+    <Reference Include="TextMeshPro-1.0.55.2017.1.0b12" Condition="!Exists('$(BattleTechManaged)/Unity.TextMeshPro.dll') And Exists('$(BattleTechManaged)/TextMeshPro-1.0.55.2017.1.0b12.dll')" HintPath="$(BattleTechManaged)/TextMeshPro-1.0.55.2017.1.0b12.dll" Private="false"/>
+  </ItemGroup>
+</Project>

@@ -10,7 +10,7 @@
                      "ucu":  "2.3.14",
                      "version":  "0.1.0",
                      "asset":  "AsyncBuildingLines-0.1.0.zip",
-                     "sha256":  "1be62419e241fd1186df912734cb76de3b2353a8d11f3c3d418ddc159b2679b5"
+                     "sha256":  "4f1fd2676d68c787a916b4e831fb86e4463ccb091baf906d869604be6766dc22"
                  },
                  {
                      "id":  "FastPathing",
@@ -21,7 +21,7 @@
                      "ucu":  "2.3.14",
                      "version":  "1.0.0",
                      "asset":  "FastPathing-1.0.0.zip",
-                     "sha256":  "d07d8a12c2c7d5f35e148004c935cf85eac7b49f7e23c8173db743f5f1a8bdbc"
+                     "sha256":  "c1b3a1a3672a521768b511f1a7c77cc2f94e3b216e2b54c7094a99e9b56f733a"
                  },
                  {
                      "id":  "FlashpointList",
@@ -32,7 +32,7 @@
                      "ucu":  "3.1.8",
                      "version":  "1.0.0",
                      "asset":  "FlashpointList-1.0.0.zip",
-                     "sha256":  "01c42eea6ec96a4ae67963f8ccd6cfb238d8aa0d8ed1661c3d1a3dd163c3bcae"
+                     "sha256":  "974b7e26b442e2d5f0afc40471766be8a191a155adaf8a61092f1a7c15d587ca"
                  },
                  {
                      "id":  "ModOptions",
@@ -54,7 +54,7 @@
                      "ucu":  "3.2.3",
                      "version":  "0.1.0",
                      "asset":  "RadialWheels-0.1.0.zip",
-                     "sha256":  "eeb5116a4acb6783741700940431231b372907df46e4651558892c9d74d11cf8"
+                     "sha256":  "c30ac013ff77ee2f3be7e550b67c67423a93e0c7a99ff88f83065f8bcfd35a26"
                  },
                  {
                      "id":  "StoreFilters",
@@ -65,7 +65,7 @@
                      "ucu":  "3.1.13",
                      "version":  "1.0.0",
                      "asset":  "StoreFilters-1.0.0.zip",
-                     "sha256":  "a3038a8cff29b7e33f17787ae0f7b5418b43afe7777a84b4d428d49c70662a08"
+                     "sha256":  "5cc5ff851b151dfed8cc6f6b18093aadb7b7e7b63d5091059afd68f54d2ead61"
                  },
                  {
                      "id":  "UCU-Environment",
@@ -76,7 +76,18 @@
                      "ucu":  "3.1.10",
                      "version":  "0.3.0",
                      "asset":  "UCU-Environment-0.3.0.zip",
-                     "sha256":  "83c31fa53775992f7082550ab4d9c866fe26ded2340837710be975192f09e9fb"
+                     "sha256":  "6510fbd8c0a0841a2c93c58d070118647e63d497acf75bacf57c8d3857047cb7"
+                 },
+                 {
+                     "id":  "UCU-RallyPoint",
+                     "name":  "UCU Rally Point",
+                     "description":  "Sets a pre-contact rally point on the battlefield and advances your units toward it in formation at the slowest unit\u0027s pace.",
+                     "author":  "BTUCU",
+                     "folder":  "UCU-RallyPoint",
+                     "ucu":  "3.2.6",
+                     "version":  "0.1.0",
+                     "asset":  "UCU-RallyPoint-0.1.0.zip",
+                     "sha256":  "edb89f732172285e7ca9d219feff7b3e8a11a85d4257250a1f24028ba80aff48"
                  }
              ],
     "modtek":  {

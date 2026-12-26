@@ -1,0 +1,535 @@
+using System;
+using System.Collections.Generic;
+using BattleTech;
+using BattleTech.UI;
+using TMPro;
+using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.UI;
+
+namespace UCU_RallyPoint
+{
+    /// <summary>
+    /// Coordinates rally point placement, pre-contact visibility, hotkey handling, asynchronous PathNodeGrid readiness,
+    /// and dispatching formation movement/jump orders.
+    /// </summary>
+    public sealed class RallyController : MonoBehaviour
+    {
+        private static RallyController active;
+
+        private CombatHUD hud;
+        private CombatGameState combat;
+        private RallyHudBar hudBar;
+        private RallyMarker marker;
+
+        private bool hasRallyPoint;
+        private Vector3 rallyPoint;
+        private readonly Dictionary<string, Vector3> formationOffsets = new Dictionary<string, Vector3>(StringComparer.Ordinal);
+        private float markerRadius = 48f;
+
+        private bool isPicking;
+        private bool isPreparingDispatch;
+        private readonly List<AbstractActor> pendingUnits = new List<AbstractActor>();
+        private readonly HashSet<string> dispatchedThisRound = new HashSet<string>(StringComparer.Ordinal);
+        private int dispatchRound = -1;
+        private float prepareStartedAt;
+        private int cultureGeneration;
+        private const float MaxPrepareSeconds = 4f;
+
+        internal static bool IsPickingActive => active != null && active.isPicking && active.CanShowRallyControls();
+
+        internal static bool TryConsumePickLeftClick(Vector3 worldPos)
+        {
+            if (!IsPickingActive) return false;
+            active.CommitRallyPoint(worldPos);
+            return true;
+        }
+
+        internal static bool TryConsumePickCancel()
+        {
+            if (!IsPickingActive) return false;
+            active.CancelPicking();
+            return true;
+        }
+
+        internal void Init(CombatHUD combatHud, CombatGameState combatState)
+        {
+            Cleanup();
+            hud = combatHud;
+            combat = combatState;
+            active = this;
+
+            marker = new RallyMarker(combat);
+            hudBar = new RallyHudBar(hud, OnSetButtonClicked, OnAdvanceButtonClicked, OnClearButtonClicked);
+
+            SubscribeMessages(true);
+            ModStrings.CultureChanged += OnCultureChanged;
+        }
+
+        private void OnDestroy()
+        {
+            Cleanup();
+        }
+
+        private void Cleanup()
+        {
+            if (active == this) active = null;
+            ModStrings.CultureChanged -= OnCultureChanged;
+            SubscribeMessages(false);
+            RallyCameraGuard.Clear();
+
+            isPicking = false;
+            isPreparingDispatch = false;
+            pendingUnits.Clear();
+            dispatchedThisRound.Clear();
+            dispatchRound = -1;
+            hasRallyPoint = false;
+            formationOffsets.Clear();
+
+            marker?.Destroy();
+            marker = null;
+            hudBar?.Destroy();
+            hudBar = null;
+            combat = null;
+            hud = null;
+        }
+
+        private void SubscribeMessages(bool subscribe)
+        {
+            if (combat == null || combat.MessageCenter == null) return;
+            MessageCenter mc = combat.MessageCenter;
+            mc.Subscribe(MessageCenterMessageType.OnFirstContact, OnContactOrInterleave, subscribe);
+            mc.Subscribe(MessageCenterMessageType.OnInterleaveChanged, OnContactOrInterleave, subscribe);
+            mc.Subscribe(MessageCenterMessageType.OnRoundBegin, OnRoundBegin, subscribe);
+            mc.Subscribe(MessageCenterMessageType.OnMissionSucceeded, OnMissionEnded, subscribe);
+            mc.Subscribe(MessageCenterMessageType.OnMissionFailed, OnMissionEnded, subscribe);
+            mc.Subscribe(MessageCenterMessageType.OnMissionRetreat, OnMissionEnded, subscribe);
+        }
+
+        private void OnCultureChanged()
+        {
+            cultureGeneration++;
+            RefreshHud();
+        }
+
+        private void OnContactOrInterleave(MessageCenterMessage _)
+        {
+            bool hadState = hasRallyPoint || isPicking || isPreparingDispatch;
+            CancelAll(clearPoint: true);
+            if (hadState)
+            {
+                PublishFloatie(ModStrings.Get("floatie.rallyContact", "CONTACT — RALLY CLEARED"));
+            }
+        }
+
+        private void OnRoundBegin(MessageCenterMessage _)
+        {
+            RallyCameraGuard.Clear();
+            isPreparingDispatch = false;
+            pendingUnits.Clear();
+            dispatchedThisRound.Clear();
+        }
+
+        private void OnMissionEnded(MessageCenterMessage _)
+        {
+            CancelAll(clearPoint: true);
+        }
+
+        private void Update()
+        {
+            if (combat == null || hud == null || combat.TurnDirector == null) return;
+
+            bool allowed = CanShowRallyControls();
+            if (!allowed)
+            {
+                if (isPicking) CancelPicking();
+                if (isPreparingDispatch) CancelPreparing();
+                if (hasRallyPoint && (combat.TurnDirector.IsInterleaved || combat.TurnDirector.IsInterleavePending || combat.TurnDirector.DoAnyUnitsHaveContactWithEnemy))
+                {
+                    CancelAll(clearPoint: true);
+                }
+                marker?.Hide();
+                hudBar?.UpdateState(false, false, false, false, false, cultureGeneration);
+                return;
+            }
+
+            if (isPicking)
+            {
+                HandlePickingUpdate();
+            }
+            else if (hasRallyPoint)
+            {
+                marker?.Show(rallyPoint, markerRadius, isPreview: false);
+            }
+            else
+            {
+                marker?.Hide();
+            }
+
+            if (isPreparingDispatch)
+            {
+                TickPrepareDispatch();
+            }
+            else
+            {
+                HandleHotkeys();
+            }
+
+            RefreshHud();
+        }
+
+        private void HandlePickingUpdate()
+        {
+            if (CameraControl.Instance != null)
+            {
+                Vector3 fallback = GetLocalAnchorPosition();
+                Vector3 ground = RallyPathfinder.ClampToBounds(combat, CameraControl.Instance.ScreenToGroundPosition, fallback);
+                marker?.Show(ground, markerRadius, isPreview: true);
+            }
+        }
+
+        private void HandleHotkeys()
+        {
+            Settings cfg = Main.Settings;
+            if (cfg.SetKey != KeyCode.None && Input.GetKeyDown(cfg.SetKey))
+            {
+                bool altHeld = Input.GetKey(KeyCode.LeftAlt) || Input.GetKey(KeyCode.RightAlt);
+                if ((!cfg.RequireAlt || altHeld) && !IsTextInputFocused())
+                {
+                    OnSetButtonClicked();
+                    return;
+                }
+            }
+
+            if (hasRallyPoint && !isPicking && cfg.MoveKey != KeyCode.None && Input.GetKeyDown(cfg.MoveKey))
+            {
+                bool altHeld = Input.GetKey(KeyCode.LeftAlt) || Input.GetKey(KeyCode.RightAlt);
+                if ((!cfg.RequireAlt || altHeld) && !IsTextInputFocused() && CanAdvanceNow())
+                {
+                    OnAdvanceButtonClicked();
+                }
+            }
+        }
+
+        private static bool IsTextInputFocused()
+        {
+            GameObject selected = EventSystem.current != null ? EventSystem.current.currentSelectedGameObject : null;
+            if (selected == null) return false;
+            TMP_InputField tmp = selected.GetComponent<TMP_InputField>();
+            if (tmp != null && tmp.isFocused) return true;
+            InputField legacy = selected.GetComponent<InputField>();
+            return legacy != null && legacy.isFocused;
+        }
+
+        private void OnSetButtonClicked()
+        {
+            if (!CanShowRallyControls() || isPreparingDispatch) return;
+            if (isPicking)
+            {
+                CancelPicking();
+                return;
+            }
+
+            isPicking = true;
+            List<AbstractActor> teamUnits = GetAllLocalControllableUnits();
+            if (teamUnits.Count > 0)
+            {
+                Dictionary<string, Vector3> previewOffsets = RallyPathfinder.CaptureFormationOffsets(combat, teamUnits);
+                markerRadius = RallyPathfinder.EstimateFormationRadius(combat, previewOffsets);
+            }
+            RefreshHud();
+        }
+
+        private void CommitRallyPoint(Vector3 worldPos)
+        {
+            isPicking = false;
+            List<AbstractActor> teamUnits = GetAllLocalControllableUnits();
+            Vector3 fallback = teamUnits.Count > 0 ? RallyPathfinder.ComputeCentroid(teamUnits) : Vector3.zero;
+            rallyPoint = RallyPathfinder.ClampToBounds(combat, worldPos, fallback);
+            hasRallyPoint = true;
+
+            formationOffsets.Clear();
+            foreach (KeyValuePair<string, Vector3> kv in RallyPathfinder.CaptureFormationOffsets(combat, teamUnits))
+            {
+                formationOffsets[kv.Key] = kv.Value;
+            }
+            markerRadius = RallyPathfinder.EstimateFormationRadius(combat, formationOffsets);
+            marker?.Show(rallyPoint, markerRadius, isPreview: false);
+
+            hud?.PlayAudioEvent(AudioEventList_ui.ui_mech_move_path_confirm);
+            PublishFloatie(ModStrings.Get("floatie.rallySet", "RALLY POINT SET"));
+            RefreshHud();
+        }
+
+        private void CancelPicking()
+        {
+            isPicking = false;
+            if (!hasRallyPoint) marker?.Hide();
+            RefreshHud();
+        }
+
+        private void OnClearButtonClicked()
+        {
+            if (isPreparingDispatch) return;
+            CancelAll(clearPoint: true);
+            PublishFloatie(ModStrings.Get("floatie.rallyCancelled", "RALLY POINT CANCELLED"));
+            RefreshHud();
+        }
+
+        private void OnAdvanceButtonClicked()
+        {
+            if (!CanAdvanceNow()) return;
+
+            List<AbstractActor> eligible = RallyPathfinder.GetEligibleUnits(combat, hud, dispatchedThisRound);
+            if (eligible.Count == 0) return;
+
+            pendingUnits.Clear();
+            pendingUnits.AddRange(eligible);
+            dispatchRound = combat.TurnDirector.CurrentRound;
+            prepareStartedAt = Time.realtimeSinceStartup;
+            isPreparingDispatch = true;
+
+            for (int i = 0; i < pendingUnits.Count; i++)
+            {
+                AbstractActor actor = pendingUnits[i];
+                if (actor.Pathing != null && !actor.Pathing.ArePathGridsComplete)
+                {
+                    combat.PathingManager?.AddNewBlockingPath(actor.Pathing);
+                }
+            }
+
+            TickPrepareDispatch();
+            RefreshHud();
+        }
+
+        private void TickPrepareDispatch()
+        {
+            if (!CanShowRallyControls() || !hasRallyPoint || combat.TurnDirector.CurrentRound != dispatchRound)
+            {
+                CancelPreparing();
+                return;
+            }
+            if (combat.StackManager != null && combat.StackManager.IsAnyOrderActive)
+            {
+                CancelPreparing();
+                return;
+            }
+
+            bool allReady = true;
+            for (int i = pendingUnits.Count - 1; i >= 0; i--)
+            {
+                AbstractActor actor = pendingUnits[i];
+                if (!RallyPathfinder.IsEligibleUnit(actor, hud) || dispatchedThisRound.Contains(actor.GUID))
+                {
+                    pendingUnits.RemoveAt(i);
+                    continue;
+                }
+                if (!actor.Pathing.ArePathGridsComplete)
+                {
+                    actor.Pathing.UpdateBuild(400);
+                    if (!actor.Pathing.ArePathGridsComplete)
+                    {
+                        allReady = false;
+                    }
+                }
+            }
+
+            if (pendingUnits.Count == 0)
+            {
+                CancelPreparing();
+                return;
+            }
+
+            bool timedOut = Time.realtimeSinceStartup - prepareStartedAt >= MaxPrepareSeconds;
+            if (!allReady && !timedOut) return;
+
+            isPreparingDispatch = false;
+            var batch = new List<AbstractActor>(pendingUnits);
+            pendingUnits.Clear();
+
+            ExecuteBatch(batch);
+        }
+
+        private void ExecuteBatch(List<AbstractActor> batch)
+        {
+            if (!CanShowRallyControls() || !hasRallyPoint || batch.Count == 0) return;
+            if (combat.StackManager != null && combat.StackManager.IsAnyOrderActive) return;
+
+            // Clear any active unit selection preview reticle before dispatching, without auto-selecting another unit
+            // (so autoCenterOnSelection never pans the camera).
+            if (hud.SelectionHandler != null && hud.SelectionHandler.SelectedActor != null)
+            {
+                hud.SelectionHandler.DeselectActor(hud.SelectionHandler.SelectedActor);
+            }
+
+            List<PlannedUnitOrder> orders = RallyPathfinder.PlanRound(combat, batch, rallyPoint, formationOffsets);
+            int round = combat.TurnDirector.CurrentRound;
+
+            // Pre-build every invocation BEFORE publishing any of them: publishing the first movement invocation
+            // triggers ActorMovementSequence.OnAdded -> RecomputePathingMessage synchronously, which clears nearby
+            // units' PathNodeGrids before subsequent UpdateAIPath calls could read them.
+            var prepared = new List<(AbstractActor Actor, InvocationMessage Invocation, bool SuppressCamera)>(orders.Count);
+            for (int i = 0; i < orders.Count; i++)
+            {
+                PlannedUnitOrder order = orders[i];
+                if (!RallyPathfinder.IsEligibleUnit(order.Actor, hud) || dispatchedThisRound.Contains(order.Actor.GUID)) continue;
+                InvocationMessage inv = BuildInvocation(order, round, out bool suppressCamera);
+                if (inv != null)
+                {
+                    prepared.Add((order.Actor, inv, suppressCamera));
+                }
+            }
+
+            bool issuedAny = false;
+            for (int i = 0; i < prepared.Count; i++)
+            {
+                if (combat.TurnDirector.IsInterleaved || combat.TurnDirector.IsInterleavePending || combat.TurnDirector.DoAnyUnitsHaveContactWithEnemy)
+                {
+                    break;
+                }
+
+                var entry = prepared[i];
+                if (!RallyPathfinder.IsEligibleUnit(entry.Actor, hud) || dispatchedThisRound.Contains(entry.Actor.GUID)) continue;
+
+                dispatchedThisRound.Add(entry.Actor.GUID);
+                if (entry.SuppressCamera)
+                {
+                    RallyCameraGuard.Mark(entry.Actor, round);
+                }
+                combat.MessageCenter.PublishMessage(entry.Invocation);
+                issuedAny = true;
+            }
+
+            if (issuedAny)
+            {
+                hud?.PlayAudioEvent(AudioEventList_ui.ui_mech_move);
+                hud?.SidePanel?.ForceHide();
+            }
+        }
+
+        private InvocationMessage BuildInvocation(PlannedUnitOrder order, int round, out bool suppressCamera)
+        {
+            AbstractActor actor = order.Actor;
+            if (order.Kind == PlannedActionKind.Jump && actor is Mech jumpMech)
+            {
+                Vector3 facing = order.LookTarget - order.Destination;
+                facing.y = 0f;
+                Quaternion rot = facing.sqrMagnitude > 0.01f
+                    ? Quaternion.LookRotation(facing.normalized, Vector3.up)
+                    : actor.CurrentRotation;
+
+                suppressCamera = true;
+                return new MechJumpInvocation(jumpMech, order.Destination, rot, abilityConsumesFiring: false);
+            }
+
+            if (order.Kind == PlannedActionKind.Move && actor.Pathing != null)
+            {
+                actor.Pathing.ClearMeleeTarget();
+                actor.Pathing.UnlockPosition();
+                PathNode endNode = actor.Pathing.UpdateAIPath(order.Destination, order.LookTarget, order.MoveType);
+                if (endNode != null && actor.Pathing.HasPath)
+                {
+                    suppressCamera = true;
+                    return actor is Mech moveMech
+                        ? (InvocationMessage)new MechMovementInvocation(moveMech, abilityConsumesFiring: false)
+                        : new AbstractActorMovementInvocation(actor, abilityConsumesFiring: false);
+                }
+            }
+
+            suppressCamera = false;
+            return new ReserveActorInvocation(actor, ReserveActorAction.DONE, round);
+        }
+
+        private void CancelPreparing()
+        {
+            isPreparingDispatch = false;
+            pendingUnits.Clear();
+        }
+
+        private void CancelAll(bool clearPoint)
+        {
+            isPicking = false;
+            CancelPreparing();
+            RallyCameraGuard.Clear();
+            if (clearPoint)
+            {
+                hasRallyPoint = false;
+                formationOffsets.Clear();
+                marker?.Hide();
+            }
+        }
+
+        private bool CanShowRallyControls()
+        {
+            if (combat == null || hud == null || combat.TurnDirector == null || combat.LocalPlayerTeam == null) return false;
+            TurnDirector td = combat.TurnDirector;
+            if (!td.GameHasBegun || td.IsMissionOver) return false;
+            if (td.IsInterleaved || td.IsInterleavePending || td.DoAnyUnitsHaveContactWithEnemy) return false;
+            if (!combat.LocalPlayerTeam.IsActive) return false;
+            if (hud.SelectionHandler != null && hud.SelectionHandler.CombatInputBlocked) return false;
+            return true;
+        }
+
+        private bool CanAdvanceNow()
+        {
+            if (!hasRallyPoint || isPicking || isPreparingDispatch || !CanShowRallyControls()) return false;
+            if (combat.StackManager != null && combat.StackManager.IsAnyOrderActive) return false;
+            return RallyPathfinder.HasEligibleUnit(combat, hud, dispatchedThisRound);
+        }
+
+        private List<AbstractActor> GetAllLocalControllableUnits()
+        {
+            var list = new List<AbstractActor>();
+            if (combat == null || combat.LocalPlayerTeam == null) return list;
+            List<AbstractActor> teamUnits = combat.LocalPlayerTeam.units;
+            for (int i = 0; i < teamUnits.Count; i++)
+            {
+                AbstractActor actor = teamUnits[i];
+                if (actor == null || actor.IsDead || actor.IsFlaggedForDeath || !actor.CanMove) continue;
+                if (UcuCompat.IsOtherPlayersUnit(hud, actor)) continue;
+                list.Add(actor);
+            }
+            return list;
+        }
+
+        private Vector3 GetLocalAnchorPosition()
+        {
+            AbstractActor anchor = GetFloatieAnchor();
+            return anchor != null ? anchor.CurrentPosition : Vector3.zero;
+        }
+
+        private AbstractActor GetFloatieAnchor()
+        {
+            if (hud != null && hud.SelectedActor != null && !hud.SelectedActor.IsDead && !UcuCompat.IsOtherPlayersUnit(hud, hud.SelectedActor))
+            {
+                return hud.SelectedActor;
+            }
+            if (combat == null || combat.LocalPlayerTeam == null) return null;
+            List<AbstractActor> units = combat.LocalPlayerTeam.units;
+            for (int i = 0; i < units.Count; i++)
+            {
+                AbstractActor actor = units[i];
+                if (actor != null && !actor.IsDead && !actor.IsFlaggedForDeath && !UcuCompat.IsOtherPlayersUnit(hud, actor))
+                {
+                    return actor;
+                }
+            }
+            return null;
+        }
+
+        private void PublishFloatie(string text)
+        {
+            AbstractActor anchor = GetFloatieAnchor();
+            if (anchor == null || combat == null) return;
+            combat.MessageCenter.PublishMessage(new FloatieMessage(anchor.GUID, anchor.GUID, text, FloatieMessage.MessageNature.Neutral));
+        }
+
+        private void RefreshHud()
+        {
+            if (hudBar == null) return;
+            bool visible = CanShowRallyControls();
+            bool canAdvance = visible && CanAdvanceNow();
+            hudBar.UpdateState(visible, isPicking, hasRallyPoint, canAdvance, isPreparingDispatch, cultureGeneration);
+        }
+    }
+}

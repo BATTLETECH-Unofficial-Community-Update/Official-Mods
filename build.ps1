@@ -18,7 +18,8 @@ $mods = @(
     @{ Name = 'FlashpointList'; Project = 'FlashpointList\FlashpointList.csproj'; Extra = @('localization') },
     @{ Name = 'RadialWheels'; Project = 'RadialWheels\RadialWheels.csproj'; Extra = @() },
     @{ Name = 'StoreFilters'; Project = 'StoreFilters\StoreFilters.csproj'; Extra = @('localization') },
-    @{ Name = 'UCU-Environment'; Project = 'UCU-Environment\UCU-Environment.csproj'; Extra = @('bundle', 'ai-disclosure.json', 'docs\ai-disclosure.svg') })
+    @{ Name = 'UCU-Environment'; Project = 'UCU-Environment\UCU-Environment.csproj'; Extra = @('bundle', 'ai-disclosure.json', 'docs\ai-disclosure.svg') },
+    @{ Name = 'UCU-RallyPoint'; Project = 'UCU-RallyPoint\UCU-RallyPoint.csproj'; Extra = @('localization') })
 foreach ($mod in $mods) {
     $name = $mod.Name
     $out = Join-Path $dist "build\$name"
