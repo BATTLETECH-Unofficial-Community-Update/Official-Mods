@@ -29,6 +29,7 @@ namespace UCU_RallyPoint
 
         private bool isPicking;
         private bool isPreparingDispatch;
+        private bool hasReachedMovableTurn;
         private readonly List<AbstractActor> pendingUnits = new List<AbstractActor>();
         private readonly HashSet<string> dispatchedThisRound = new HashSet<string>(StringComparer.Ordinal);
         private int dispatchRound = -1;
@@ -80,6 +81,7 @@ namespace UCU_RallyPoint
 
             isPicking = false;
             isPreparingDispatch = false;
+            hasReachedMovableTurn = false;
             pendingUnits.Clear();
             dispatchedThisRound.Clear();
             dispatchRound = -1;
@@ -463,11 +465,43 @@ namespace UCU_RallyPoint
         {
             if (combat == null || hud == null || combat.TurnDirector == null || combat.LocalPlayerTeam == null) return false;
             TurnDirector td = combat.TurnDirector;
-            if (!td.GameHasBegun || td.IsMissionOver) return false;
+            if (!td.GameHasBegun || td.IsMissionOver || td.CurrentRound < 1) return false;
             if (td.IsInterleaved || td.IsInterleavePending || td.DoAnyUnitsHaveContactWithEnemy) return false;
             if (!combat.LocalPlayerTeam.IsActive) return false;
             if (hud.SelectionHandler != null && hud.SelectionHandler.CombatInputBlocked) return false;
+            if (IsInDeploymentOrCommandState()) return false;
+
+            // Do not render the rally controls until the first turn where the player can actually move a unit
+            // (suppresses pre-turn intros, dropship landings, and mod-added manual deploy stages).
+            if (!hasReachedMovableTurn)
+            {
+                if (combat.StackManager != null && combat.StackManager.IsAnyOrderActive) return false;
+                if (!RallyPathfinder.HasEligibleUnit(combat, hud, dispatchedThisRound)) return false;
+                hasReachedMovableTurn = true;
+            }
             return true;
+        }
+
+        private bool IsInDeploymentOrCommandState()
+        {
+            if (UcuCompat.IsInManualDeploySequence()) return true;
+            SelectionState activeState = hud != null && hud.SelectionHandler != null ? hud.SelectionHandler.ActiveState : null;
+            if (activeState == null) return false;
+
+            switch (activeState.SelectionType)
+            {
+                case SelectionType.CommandBase:
+                case SelectionType.CommandInstant:
+                case SelectionType.CommandTargetSingleEnemy:
+                case SelectionType.CommandTargetSingleAlly:
+                case SelectionType.CommandTargetSinglePoint:
+                case SelectionType.CommandTargetTwoPoints:
+                case SelectionType.CommandSpawnTarget:
+                case SelectionType.Popup:
+                    return true;
+            }
+
+            return activeState.GetType().Name.IndexOf("Deploy", StringComparison.OrdinalIgnoreCase) >= 0;
         }
 
         private bool CanAdvanceNow()
@@ -486,7 +520,10 @@ namespace UCU_RallyPoint
             {
                 AbstractActor actor = teamUnits[i];
                 if (actor == null || actor.IsDead || actor.IsFlaggedForDeath || !actor.CanMove) continue;
+                if (RallyPathfinder.IsDeployDirectorActor(actor)) continue;
                 if (UcuCompat.IsOtherPlayersUnit(hud, actor)) continue;
+                if (UcuCompat.IsMovementLocked(actor) || !UcuCompat.IsMovementOnline(actor)) continue;
+                if (combat.MapMetaData != null && !combat.MapMetaData.IsWithinBounds(actor.CurrentPosition)) continue;
                 list.Add(actor);
             }
             return list;
