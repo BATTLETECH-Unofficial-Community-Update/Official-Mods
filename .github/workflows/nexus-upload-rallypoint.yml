@@ -1,0 +1,175 @@
+# Pushes a published release's Rally Point zip (UCU-RallyPoint-<version>.zip) to Nexus Mods
+# (https://www.nexusmods.com/battletech/mods/799) as a new version of the main RallyPoint file.
+# Skips prereleases and skips releases where Nexus already holds the same Rally Point version
+# (unless force=true on a manual workflow_dispatch).
+#
+# Requires the repository (or org) secret NEXUSMODS_API_KEY belonging to an account on the mod page's team.
+# Run by hand (Actions > Upload Rally Point to Nexus Mods > Run workflow) with dry_run=true to verify the
+# zip digest, API key, and resolved Nexus v3 file_id without uploading.
+name: Upload Rally Point to Nexus Mods
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag to upload (defaults to latest release, e.g. mods-2026-12-27)
+        required: false
+        default: ""
+      dry_run:
+        description: Verify zip, API key, and Nexus file ID without uploading
+        type: boolean
+        default: true
+      force:
+        description: Upload even if Nexus already lists this Rally Point version
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  nexus-rallypoint:
+    if: github.event_name == 'workflow_dispatch' || !github.event.release.prerelease
+    runs-on: ubuntu-latest
+    env:
+      MOD_PAGE_ID: "799"
+      GAME_ID: "2388"
+      NEXUS_MOD_UID: "10256381903647"
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Resolve release and verify Rally Point zip
+        env:
+          EVENT_TAG: ${{ github.event.release.tag_name }}
+          INPUT_TAG: ${{ inputs.tag }}
+        run: |
+          set -euo pipefail
+          tag="${EVENT_TAG:-$INPUT_TAG}"
+          if [ -z "$tag" ]; then
+            tag=$(gh release view --repo "$GITHUB_REPOSITORY" --json tagName --jq .tagName)
+          fi
+          echo "TAG=$tag" >> "$GITHUB_ENV"
+
+          gh release download "$tag" --repo "$GITHUB_REPOSITORY" --pattern mods.json
+          entry=$(jq -c '.mods[] | select(.id == "UCU-RallyPoint")' mods.json)
+          if [ -z "$entry" ]; then
+            echo "::notice::UCU-RallyPoint is not listed in $tag mods.json; skipping."
+            echo "SKIP_ALL=true" >> "$GITHUB_ENV"
+            exit 0
+          fi
+
+          version=$(jq -er '.version' <<< "$entry")
+          asset=$(jq -er '.asset' <<< "$entry")
+          expected_sha=$(jq -er '.sha256 | ascii_downcase' <<< "$entry")
+
+          gh release download "$tag" --repo "$GITHUB_REPOSITORY" --pattern "$asset"
+          actual_sha=$(sha256sum "$asset" | awk '{print tolower($1)}')
+          if [ "$actual_sha" != "$expected_sha" ]; then
+            echo "::error::SHA-256 mismatch for $asset: expected $expected_sha, got $actual_sha"
+            exit 1
+          fi
+
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+          echo "ASSET=$asset" >> "$GITHUB_ENV"
+          echo "Verified $asset (version $version, sha256 $actual_sha)"
+
+      - name: Skip when Nexus already has this version
+        if: ${{ env.SKIP_ALL != 'true' && inputs.force != true }}
+        run: |
+          set -euo pipefail
+          held=$(curl -sS --fail-with-body https://api.nexusmods.com/v2/graphql \
+            -H 'Content-Type: application/json' \
+            -d "{\"query\":\"{ modFiles(modId: $MOD_PAGE_ID, gameId: $GAME_ID) { name version category date } }\"}" |
+            jq -r '[.data.modFiles[] | select(.category == "MAIN")] | sort_by(.date) | last | .version // empty')
+          if [ -n "$held" ] && [ "$held" = "$VERSION" ]; then
+            echo "UNCHANGED=true" >> "$GITHUB_ENV"
+            echo "::notice::Nexus mod $MOD_PAGE_ID already has Rally Point $VERSION; skipping upload."
+          else
+            echo "Nexus currently holds '${held:-none}'; release has '$VERSION'."
+          fi
+
+      - name: Validate Nexus API key and resolve v3 file_id
+        if: ${{ env.SKIP_ALL != 'true' && (env.UNCHANGED != 'true' || inputs.dry_run == true) }}
+        env:
+          NEXUS_KEY: ${{ secrets.NEXUSMODS_API_KEY }}
+        run: |
+          set -euo pipefail
+          if [ -z "$NEXUS_KEY" ]; then
+            echo "::error::NEXUSMODS_API_KEY secret is not configured in $GITHUB_REPOSITORY."
+            exit 1
+          fi
+
+          files_json=$(curl -sS --fail-with-body -H "apikey: $NEXUS_KEY" \
+            "https://api.nexusmods.com/v3/mods/$NEXUS_MOD_UID/files")
+          file_id=$(jq -r '
+            ([.data.mod_files[] | select(.is_active and (.name == "RallyPoint" or .name == "Rally Point")) | .id] +
+             [.data.mod_files[] | select(.is_active) | .id]) | first // empty
+          ' <<< "$files_json")
+          if [ -z "$file_id" ]; then
+            echo "::error::No active mod file found on Nexus mod $NEXUS_MOD_UID."
+            exit 1
+          fi
+
+          # Verify the resolved v3 file_id before uploading.
+          curl -sS --fail-with-body -H "apikey: $NEXUS_KEY" \
+            "https://api.nexusmods.com/v3/mod-files/$file_id" > /dev/null
+          echo "FILE_ID=$file_id" >> "$GITHUB_ENV"
+          echo "Resolved Nexus v3 file_id=$file_id for mod $MOD_PAGE_ID ($NEXUS_MOD_UID)"
+
+      # Pinned by commit: matches BattleTech-UCU nexus-upload.yml.
+      - name: Upload Rally Point zip to Nexus Mods
+        if: ${{ env.SKIP_ALL != 'true' && inputs.dry_run != true && env.UNCHANGED != 'true' }}
+        uses: Nexus-Mods/upload-action@98532f7670c27cbecc78fae03fa3e278147827e2 # v1.0.0-beta.11
+        with:
+          api_key: ${{ secrets.NEXUSMODS_API_KEY }}
+          file_id: ${{ env.FILE_ID }}
+          filename: ${{ env.ASSET }}
+          version: ${{ env.VERSION }}
+          display_name: RallyPoint
+          description: Pre-contact formation rally point mod for BATTLETECH (UCU and retail, ModTek v4+).
+          archive_existing_version: true
+          update_mod_version: true
+          allow_mod_manager_download: false
+
+      - name: Extract Rally Point changelog from release notes
+        if: ${{ env.SKIP_ALL != 'true' && (env.UNCHANGED != 'true' || inputs.dry_run == true) }}
+        run: |
+          set -euo pipefail
+          gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json body --jq .body > notes.md
+          python3 - <<'PY'
+          import os, re
+          entries = []
+          for line in open('notes.md', encoding='utf-8'):
+              m = re.match(r'^\|\s*(?:UCU\s+)?Rally\s*Point\s*\|\s*[^|]+\|\s*(.*?)\s*\|$', line.strip(), re.I)
+              if m:
+                  text = re.sub(r'\[([^\]]*)\]\([^)]*\)', r'\1', m.group(1).strip())
+                  text = re.sub(r'\*\*|`', '', text)
+                  text = re.sub(r'(?<![\w*])\*([^*]+)\*(?![\w*])', r'\1', text)
+                  entries.append(text)
+          head = 'GitHub release: https://github.com/%s/releases/tag/%s' % (os.environ['GITHUB_REPOSITORY'], os.environ['TAG'])
+          if entries:
+              open('changelog.txt', 'w', encoding='utf-8', newline='\n').write('\n'.join([head] + entries))
+          else:
+              print('::warning::no Rally Point row found in release notes; no changelog will be posted')
+          PY
+          if [ -f changelog.txt ]; then cat changelog.txt; echo; fi
+
+      - name: Post changelog to Nexus Mods
+        if: ${{ env.SKIP_ALL != 'true' && inputs.dry_run != true && env.UNCHANGED != 'true' }}
+        env:
+          NEXUS_KEY: ${{ secrets.NEXUSMODS_API_KEY }}
+        run: |
+          set -euo pipefail
+          [ -f changelog.txt ] || exit 0
+          posted=$(curl -sS --fail-with-body https://api.nexusmods.com/v2/graphql \
+            -H 'Content-Type: application/json' \
+            -d "{\"query\":\"{ modFiles(modId: $MOD_PAGE_ID, gameId: $GAME_ID) { version changelogText } }\"}" |
+            jq -e --arg v "$VERSION" '[.data.modFiles[] | select(.version == $v) | (.changelogText // [])[]] | length')
+          if [ "$posted" != "0" ]; then
+            echo "Nexus already shows a changelog for $VERSION; skipping."
+            exit 0
+          fi
+          jq -n --arg v "$VERSION" --rawfile c changelog.txt '{version: $v, changelog: $c}' |
+            curl -sS --fail-with-body -X POST "https://api.nexusmods.com/v3/mods/$NEXUS_MOD_UID/changelogs" \
+              -H "apikey: $NEXUS_KEY" -H 'Content-Type: application/json' -d @-
