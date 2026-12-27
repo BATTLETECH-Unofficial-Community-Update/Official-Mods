@@ -22,6 +22,8 @@ namespace UCU_RallyPoint
         public MoveType MoveType;
         public Vector3 Destination;
         public Vector3 LookTarget;
+        public bool AtRallyGoal;
+        public string DiagnosticReason;
     }
 
     /// <summary>
@@ -88,6 +90,13 @@ namespace UCU_RallyPoint
             public List<PathNode> JumpNodes;
             public float RemainingRouteDist;
             public float MaxAdvance;
+        }
+
+        internal static MoveType PreferredGroundMoveType(AbstractActor actor)
+        {
+            return actor != null && actor.CanSprint && actor.MaxSprintDistance > 0f
+                ? MoveType.Sprinting
+                : MoveType.Walking;
         }
 
         internal static bool HasEligibleUnit(CombatGameState combat, CombatHUD hud, HashSet<string> excludedGuids)
@@ -231,52 +240,53 @@ namespace UCU_RallyPoint
                 }
             }
 
-            // Reconstruct the formation's true center from (unitPos - unitOffset) so moving a subset of units
-            // after manual orders never shifts the remaining units' formation slots.
-            Vector3 formationCenter = Vector3.zero;
-            for (int i = 0; i < eligibleUnits.Count; i++)
-            {
-                AbstractActor actor = eligibleUnits[i];
-                formationCenter += actor.CurrentPosition - formationOffsets[actor.GUID];
-            }
-            formationCenter /= eligibleUnits.Count;
-            if (combat.MapMetaData.IsWithinBounds(formationCenter))
-            {
-                formationCenter.y = combat.MapMetaData.GetLerpedHeightAt(formationCenter);
-            }
-
-            // Snap the rally point inside bounds and out of deep water/impassable/hazardous terrain using a reference unit.
-            AbstractActor refActor = eligibleUnits[0];
-            PathNodeGrid refGrid = refActor.Pathing.getGrid(
-                refActor.CanSprint && refActor.MaxSprintDistance > 0f ? MoveType.Sprinting : MoveType.Walking);
-            Vector3 safeRallyPoint = FindNearestPassableHex(combat, refActor, refGrid, rallyPoint, currentCentroid);
+            // Snap rallyPoint generically out of deep water / impassable / hazards without letting one constrained
+            // unit (such as a wheeled vehicle) shift the whole team's anchor; each unit snaps its own FinalSlot below.
+            Vector3 safeRallyPoint = FindNearestPassableHex(combat, eligibleUnits[0], null, rallyPoint, currentCentroid);
 
             // Build per-unit pathing contexts and cell-verified, hazard-avoiding long-range routes.
             var contexts = new List<UnitContext>(eligibleUnits.Count);
+            var advancingRemaining = new List<float>(eligibleUnits.Count);
             float minPositiveAdvance = float.MaxValue;
             bool anyUnitNotAtGoal = false;
 
             for (int i = 0; i < eligibleUnits.Count; i++)
             {
                 AbstractActor actor = eligibleUnits[i];
-                MoveType groundMoveType = actor.CanSprint && actor.MaxSprintDistance > 0f
-                    ? MoveType.Sprinting
-                    : MoveType.Walking;
-
+                MoveType groundMoveType = PreferredGroundMoveType(actor);
                 PathNodeGrid groundGrid = actor.Pathing.getGrid(groundMoveType);
-                bool canJump = CanUnitJump(actor);
 
-                Vector3 desiredFinalSlot = FindNearestPassableHex(
-                    combat, actor, groundGrid, safeRallyPoint + formationOffsets[actor.GUID], safeRallyPoint);
-                List<Vector3> route = FindLongRangeRoute(
-                    combat, actor, groundGrid, actor.CurrentPosition, desiredFinalSlot, hexWidth * 1.5f, out bool foundGoal);
-                float remainingDist = ComputePolylineLength(route);
-
+                // If the sprint grid produced no reachable destinations (e.g., mod sprint restriction), try walking.
                 List<PathNode> groundNodes = groundGrid != null ? groundGrid.GetSampledPathNodes() : new List<PathNode>();
+                if (groundNodes.Count == 0 && groundMoveType == MoveType.Sprinting && actor.MaxWalkDistance > 0f)
+                {
+                    PathNodeGrid walkGrid = actor.Pathing.getGrid(MoveType.Walking);
+                    if (walkGrid != null)
+                    {
+                        int walkGuard = 40;
+                        while (walkGrid.OpenCount > 0 && walkGuard-- > 0) walkGrid.UpdateBuild(500);
+                        List<PathNode> walkNodes = walkGrid.GetSampledPathNodes();
+                        if (walkNodes.Count > 0)
+                        {
+                            groundMoveType = MoveType.Walking;
+                            groundGrid = walkGrid;
+                            groundNodes = walkNodes;
+                        }
+                    }
+                }
+
+                bool canJump = CanUnitJump(actor);
                 Dictionary<PathNode, float> pathHazards = ComputeNodePathHazards(combat, actor, groundGrid, groundNodes);
                 List<PathNode> jumpNodes = canJump && actor is Mech mech
                     ? mech.JumpPathing.GetSampledPathNodes()
                     : null;
+
+                Vector3 desiredFinalSlot = FindNearestPassableHex(
+                    combat, actor, groundGrid, safeRallyPoint + formationOffsets[actor.GUID], safeRallyPoint);
+                List<Vector3> route = FindLongRangeRoute(
+                    combat, actor, groundGrid, actor.CurrentPosition, desiredFinalSlot, hexWidth * 1.5f,
+                    groundNodes, pathHazards, out bool foundGoal);
+                float remainingDist = ComputePolylineLength(route);
 
                 float maxAdvance = ComputeMaxAdvanceAlongRoute(
                     combat, actor, groundGrid, route, groundNodes, pathHazards, jumpNodes, hexWidth);
@@ -301,6 +311,7 @@ namespace UCU_RallyPoint
                 if (remainingDist > hexWidth * 1.15f)
                 {
                     anyUnitNotAtGoal = true;
+                    advancingRemaining.Add(remainingDist);
                     if (maxAdvance > hexWidth * 0.4f && maxAdvance < minPositiveAdvance)
                     {
                         minPositiveAdvance = maxAdvance;
@@ -313,18 +324,14 @@ namespace UCU_RallyPoint
                 ? minPositiveAdvance
                 : 0f;
 
-            // Compute a shared group anchor advancing along the slowest unit's terrain route.
-            UnitContext paceSetter = PickPaceSetter(contexts);
-            Vector3 safeFormationCenter = paceSetter != null
-                ? FindNearestPassableHex(combat, paceSetter.Actor, paceSetter.GroundGrid, formationCenter, currentCentroid)
-                : ClampToBounds(combat, formationCenter, currentCentroid);
-            List<Vector3> groupRoute = paceSetter != null
-                ? FindLongRangeRoute(combat, paceSetter.Actor, paceSetter.GroundGrid, safeFormationCenter, safeRallyPoint, hexWidth * 1.5f, out _)
-                : new List<Vector3> { safeFormationCenter, safeRallyPoint };
-
-            float groupRemainingDist = ComputePolylineLength(groupRoute);
-            float targetRemainingDist = Mathf.Max(0f, groupRemainingDist - groupPace);
-            Vector3 nextLookAnchor = SamplePointAlongPolyline(groupRoute, groupPace + hexWidth * 3f);
+            // Use the median remaining distance among advancing units only for catch-up (never to stall other units
+            // when a wheeled vehicle detours around hills or when two lances drop far apart).
+            float medianRemaining = 0f;
+            if (advancingRemaining.Count > 0)
+            {
+                advancingRemaining.Sort();
+                medianRemaining = advancingRemaining[advancingRemaining.Count / 2];
+            }
 
             // Seed reserved hexes with every living actor that is NOT part of this moving batch so nobody overlaps them.
             var movingSet = new HashSet<string>(StringComparer.Ordinal);
@@ -354,23 +361,24 @@ namespace UCU_RallyPoint
             for (int i = 0; i < contexts.Count; i++)
             {
                 UnitContext ctx = contexts[i];
+                bool atGoal = ctx.RemainingRouteDist <= hexWidth * 1.15f;
 
-                // Pace each unit along its OWN obstacle- and hazard-avoiding route:
-                // - On open maps every unit has roughly equal RemainingRouteDist, so each advances by groupPace in formation.
-                // - Around deep water or hazards, every unit follows its passable detour instead of pulling across water.
-                // - Stragglers that detoured earlier automatically catch back up once clear; fast units wait in formation.
+                // Pace every advancing unit at groupPace along its OWN passable route, allowing stragglers
+                // (e.g., a rear lance or a unit that detoured around terrain) to catch up toward the median,
+                // while never driving another unit's advance to 0 because of one unit's detour.
                 float desiredAdvance;
-                if (ctx.RemainingRouteDist <= hexWidth * 1.15f)
+                if (atGoal)
                 {
                     desiredAdvance = 0f;
                 }
-                else if (ctx.FoundGoal)
-                {
-                    desiredAdvance = Mathf.Clamp(ctx.RemainingRouteDist - targetRemainingDist, 0f, ctx.MaxAdvance);
-                }
                 else
                 {
-                    desiredAdvance = Mathf.Min(groupPace, ctx.MaxAdvance);
+                    float pace = groupPace > 0f ? groupPace : ctx.MaxAdvance;
+                    float baseAdvance = Mathf.Min(pace, ctx.RemainingRouteDist);
+                    float catchUp = ctx.FoundGoal ? Mathf.Max(0f, ctx.RemainingRouteDist - medianRemaining) : 0f;
+                    desiredAdvance = ctx.MaxAdvance > 0f
+                        ? Mathf.Clamp(baseAdvance + catchUp, Mathf.Min(baseAdvance, ctx.MaxAdvance), ctx.MaxAdvance)
+                        : baseAdvance;
                 }
 
                 Vector3 turnTarget = desiredAdvance > 0f
@@ -379,7 +387,7 @@ namespace UCU_RallyPoint
 
                 Vector3 lookTarget = ctx.RemainingRouteDist > hexWidth * 2f
                     ? SamplePointAlongPolyline(ctx.Route, Mathf.Min(ctx.RemainingRouteDist, desiredAdvance + hexWidth * 3f))
-                    : nextLookAnchor;
+                    : safeRallyPoint;
 
                 if (FlatDistance(turnTarget, lookTarget) < 1f)
                 {
@@ -387,7 +395,7 @@ namespace UCU_RallyPoint
                 }
 
                 PlannedUnitOrder order = PickBestOrderForUnit(
-                    combat, ctx, desiredAdvance, turnTarget, lookTarget, groupPace, reservedHexes, hexWidth);
+                    combat, ctx, atGoal, desiredAdvance, turnTarget, lookTarget, groupPace, reservedHexes, hexWidth);
                 orders.Add(order);
 
                 HexPoint3 claimedHex = combat.HexGrid.GetClosestHexPoint3OnGrid(
@@ -398,24 +406,10 @@ namespace UCU_RallyPoint
             return orders;
         }
 
-        private static UnitContext PickPaceSetter(List<UnitContext> contexts)
-        {
-            UnitContext best = null;
-            for (int i = 0; i < contexts.Count; i++)
-            {
-                UnitContext c = contexts[i];
-                if (c.GroundGrid == null) continue;
-                if (best == null || (c.MaxAdvance > 0f && (best.MaxAdvance <= 0f || c.MaxAdvance < best.MaxAdvance)))
-                {
-                    best = c;
-                }
-            }
-            return best;
-        }
-
         private static PlannedUnitOrder PickBestOrderForUnit(
             CombatGameState combat,
             UnitContext ctx,
+            bool atGoal,
             float desiredAdvance,
             Vector3 turnTarget,
             Vector3 lookTarget,
@@ -426,12 +420,14 @@ namespace UCU_RallyPoint
             AbstractActor actor = ctx.Actor;
             float maxProjDist = Mathf.Max(desiredAdvance, ctx.MaxAdvance) + hexWidth * 3f;
             float currentEndpointHazard = EvaluatePosHazard(combat, actor, actor.CurrentPosition, isEndpoint: true);
+            float currentDistToTarget = FlatDistance(actor.CurrentPosition, turnTarget);
 
             PathNode bestGroundNode = null;
             float bestGroundScore = float.MaxValue;
             float bestGroundProgress = 0f;
             float bestGroundHazard = float.MaxValue;
             float bestGroundLateral = float.MaxValue;
+            float bestGroundDirectGain = 0f;
 
             if (ctx.GroundNodes != null)
             {
@@ -445,10 +441,11 @@ namespace UCU_RallyPoint
                     if (reservedHexes.Contains(hex)) continue;
                     if (!actor.IsAllowedToMoveToPosition(pos, null)) continue;
 
+                    float directGain = currentDistToTarget - FlatDistance(pos, turnTarget);
                     float routeScore;
                     float projProgress;
                     float lateralDist;
-                    if (TryProjectOntoRoute(combat, ctx.GroundGrid, ctx.Route, pos, maxProjDist, out projProgress, out lateralDist))
+                    if (TryProjectOntoRoute(combat, ctx.GroundGrid, ctx.Route, pos, maxProjDist, hexWidth, out projProgress, out lateralDist))
                     {
                         routeScore = Mathf.Abs(desiredAdvance - projProgress) + lateralDist * 1.15f;
                     }
@@ -471,6 +468,7 @@ namespace UCU_RallyPoint
                         bestGroundProgress = projProgress;
                         bestGroundHazard = totalHazard;
                         bestGroundLateral = lateralDist;
+                        bestGroundDirectGain = directGain;
                         bestGroundNode = node;
                     }
                 }
@@ -480,6 +478,7 @@ namespace UCU_RallyPoint
             float bestJumpScore = float.MaxValue;
             float bestJumpProgress = 0f;
             float bestJumpHazard = float.MaxValue;
+            float bestJumpDirectGain = 0f;
             bool bestJumpCrossesBarrier = false;
 
             if (ctx.CanJump && ctx.JumpNodes != null)
@@ -496,11 +495,12 @@ namespace UCU_RallyPoint
                     if (!actor.IsAllowedToMoveToPosition(pos, null)) continue;
 
                     float endHazard = EvaluatePosHazard(combat, actor, pos, isEndpoint: true);
+                    float directGain = currentDistToTarget - FlatDistance(pos, turnTarget);
                     float routeScore;
                     float projProgress;
                     bool crossesBarrier = false;
 
-                    if (TryProjectOntoRoute(combat, ctx.GroundGrid, ctx.Route, pos, maxProjDist, out projProgress, out float lateralDist))
+                    if (TryProjectOntoRoute(combat, ctx.GroundGrid, ctx.Route, pos, maxProjDist, hexWidth, out projProgress, out float lateralDist))
                     {
                         routeScore = Mathf.Abs(desiredAdvance - projProgress) + lateralDist * 1.15f;
                     }
@@ -525,6 +525,7 @@ namespace UCU_RallyPoint
                         bestJumpScore = score;
                         bestJumpProgress = projProgress;
                         bestJumpHazard = endHazard;
+                        bestJumpDirectGain = directGain;
                         bestJumpCrossesBarrier = crossesBarrier;
                         bestJumpNode = node;
                     }
@@ -542,7 +543,9 @@ namespace UCU_RallyPoint
 
                 if (bestGroundNode == null)
                 {
-                    useJump = bestJumpProgress >= hexWidth * 0.5f || (currentEndpointHazard > 0f && bestJumpHazard < currentEndpointHazard);
+                    useJump = bestJumpProgress >= hexWidth * 0.5f
+                        || bestJumpDirectGain >= hexWidth * 0.5f
+                        || (currentEndpointHazard > 0f && bestJumpHazard < currentEndpointHazard);
                 }
                 else if (bestJumpCrossesBarrier && bestJumpHazard <= bestGroundHazard)
                 {
@@ -560,7 +563,7 @@ namespace UCU_RallyPoint
             if (useJump)
             {
                 bool movedMeaningfully = FlatDistance(bestJumpNode.Position, actor.CurrentPosition) >= hexWidth * 0.5f;
-                bool improvesRoute = desiredAdvance > hexWidth * 0.45f && bestJumpProgress >= hexWidth * 0.45f;
+                bool improvesRoute = !atGoal && (bestJumpProgress >= hexWidth * 0.45f || bestJumpDirectGain >= hexWidth * 0.45f);
                 bool escapesHazard = currentEndpointHazard > 0f && bestJumpHazard + 10f < currentEndpointHazard;
                 if (movedMeaningfully && (improvesRoute || escapesHazard || mustVacate))
                 {
@@ -570,14 +573,15 @@ namespace UCU_RallyPoint
                         Kind = PlannedActionKind.Jump,
                         MoveType = MoveType.Jumping,
                         Destination = bestJumpNode.Position,
-                        LookTarget = lookTarget
+                        LookTarget = lookTarget,
+                        AtRallyGoal = atGoal
                     };
                 }
             }
             else if (bestGroundNode != null)
             {
                 bool movedMeaningfully = FlatDistance(bestGroundNode.Position, actor.CurrentPosition) >= hexWidth * 0.5f;
-                bool improvesRoute = desiredAdvance > hexWidth * 0.45f && bestGroundProgress >= hexWidth * 0.45f;
+                bool improvesRoute = !atGoal && (bestGroundProgress >= hexWidth * 0.45f || bestGroundDirectGain >= hexWidth * 0.45f);
                 bool escapesHazard = currentEndpointHazard > 0f && bestGroundHazard + 10f < currentEndpointHazard;
                 if (movedMeaningfully && (improvesRoute || escapesHazard || mustVacate))
                 {
@@ -587,10 +591,17 @@ namespace UCU_RallyPoint
                         Kind = PlannedActionKind.Move,
                         MoveType = ctx.GroundMoveType,
                         Destination = bestGroundNode.Position,
-                        LookTarget = lookTarget
+                        LookTarget = lookTarget,
+                        AtRallyGoal = atGoal
                     };
                 }
             }
+
+            int groundCount = ctx.GroundNodes != null ? ctx.GroundNodes.Count : 0;
+            int jumpCount = ctx.JumpNodes != null ? ctx.JumpNodes.Count : 0;
+            string reason = atGoal
+                ? "at-rally-goal"
+                : $"no-improving-node(rem={ctx.RemainingRouteDist:F0}m,maxAdv={ctx.MaxAdvance:F0}m,desAdv={desiredAdvance:F0}m,gNodes={groundCount},jNodes={jumpCount},gProg={bestGroundProgress:F0}m,gDirect={bestGroundDirectGain:F0}m)";
 
             return new PlannedUnitOrder
             {
@@ -598,7 +609,9 @@ namespace UCU_RallyPoint
                 Kind = PlannedActionKind.Done,
                 MoveType = MoveType.None,
                 Destination = actor.CurrentPosition,
-                LookTarget = lookTarget
+                LookTarget = lookTarget,
+                AtRallyGoal = atGoal,
+                DiagnosticReason = reason
             };
         }
 
@@ -638,7 +651,7 @@ namespace UCU_RallyPoint
                     if (node == null || !node.IsValidDestination) continue;
                     Vector3 pos = node.Position;
                     if (!IsSafeDestination(combat, actor, grid, pos) || !actor.IsAllowedToMoveToPosition(pos, null)) continue;
-                    if (!TryProjectOntoRoute(combat, grid, route, pos, maxSearchDist, out float progress, out float lateralDist)) continue;
+                    if (!TryProjectOntoRoute(combat, grid, route, pos, maxSearchDist, hexWidth, out float progress, out float lateralDist)) continue;
                     if (lateralDist > hexWidth * 4f) continue;
 
                     if (progress > bestAnyProgress) bestAnyProgress = progress;
@@ -660,7 +673,7 @@ namespace UCU_RallyPoint
                     if (node == null) continue;
                     Vector3 pos = node.Position;
                     if (!IsSafeDestination(combat, actor, grid, pos) || !actor.IsAllowedToMoveToPosition(pos, null)) continue;
-                    if (!TryProjectOntoRoute(combat, grid, route, pos, maxSearchDist, out float progress, out float lateralDist)) continue;
+                    if (!TryProjectOntoRoute(combat, grid, route, pos, maxSearchDist, hexWidth, out float progress, out float lateralDist)) continue;
                     if (lateralDist > hexWidth * 4f) continue;
 
                     if (progress > bestAnyProgress) bestAnyProgress = progress;
@@ -716,7 +729,6 @@ namespace UCU_RallyPoint
             if (node == null || node == startNode || node.Parent == null) return 0f;
             if (memo.TryGetValue(node, out float cached)) return cached;
 
-            // Walk iteratively to avoid deep recursion on long sprint grids.
             var stack = new List<PathNode>(32);
             PathNode cur = node;
             float baseHazard = 0f;
@@ -768,7 +780,8 @@ namespace UCU_RallyPoint
 
         /// <summary>
         /// Hex-grid A* using cell-level passability checks along every 4m cell between hexes (catching narrow deep
-        /// water and walls), cliff blockers, and hazard penalties (burning forest, geothermal, radiation, mines).
+        /// water and walls), cliff blockers, and hazard penalties. If 24m hex steps cannot escape a tight 12m spawn
+        /// pass, retries seeded with the unit's actual reachable PathNodeGrid hexes.
         /// </summary>
         private static List<Vector3> FindLongRangeRoute(
             CombatGameState combat,
@@ -777,6 +790,32 @@ namespace UCU_RallyPoint
             Vector3 startPos,
             Vector3 goalPos,
             float goalRadius,
+            List<PathNode> groundNodes,
+            Dictionary<PathNode, float> pathHazards,
+            out bool foundGoal)
+        {
+            List<Vector3> path = RunHexAStar(combat, actor, grid, startPos, goalPos, goalRadius, null, null, out foundGoal);
+            if (!foundGoal && groundNodes != null && groundNodes.Count > 0 && FlatDistance(startPos, goalPos) > goalRadius * 1.5f)
+            {
+                List<Vector3> seeded = RunHexAStar(combat, actor, grid, startPos, goalPos, goalRadius, groundNodes, pathHazards, out bool seededFound);
+                if (seededFound || ComputePolylineLength(seeded) > ComputePolylineLength(path))
+                {
+                    foundGoal = seededFound;
+                    return seeded;
+                }
+            }
+            return path;
+        }
+
+        private static List<Vector3> RunHexAStar(
+            CombatGameState combat,
+            AbstractActor actor,
+            PathNodeGrid grid,
+            Vector3 startPos,
+            Vector3 goalPos,
+            float goalRadius,
+            List<PathNode> seedNodes,
+            Dictionary<PathNode, float> seedHazards,
             out bool foundGoal)
         {
             foundGoal = false;
@@ -809,6 +848,28 @@ namespace UCU_RallyPoint
 
             open.Push(new HexSearchNode(startHex, 0f, FlatDistance(startPos, goalWorld) * HeuristicScale));
             gScore[startHex] = 0f;
+
+            // Optional seeding from the unit's live 12m PathNodeGrid when tight terrain blocks 24m steps from startHex.
+            if (seedNodes != null)
+            {
+                for (int i = 0; i < seedNodes.Count; i++)
+                {
+                    PathNode node = seedNodes[i];
+                    if (node == null || !node.IsValidDestination) continue;
+                    if (!IsSafeDestination(combat, actor, grid, node.Position)) continue;
+                    HexPoint3 h = hexGrid.GetClosestHexPoint3OnGrid(node.Position);
+                    if (h.Equals(startHex)) continue;
+
+                    float walkH = seedHazards != null && seedHazards.TryGetValue(node, out float wh) ? wh : 0f;
+                    float g = Mathf.Max(0.01f, node.CostToThisNode) + walkH;
+                    if (gScore.TryGetValue(h, out float existing) && g >= existing) continue;
+
+                    gScore[h] = g;
+                    cameFrom[h] = startHex;
+                    float est = FlatDistance(HexToWorld(hexGrid, mapMetaData, h), goalWorld) * HeuristicScale;
+                    open.Push(new HexSearchNode(h, g, g + est));
+                }
+            }
 
             HexPoint3 bestHex = startHex;
             float bestDistToGoal = FlatDistance(startPos, goalWorld);
@@ -941,7 +1002,7 @@ namespace UCU_RallyPoint
             return true;
         }
 
-        private static bool IsLinePassable(CombatGameState combat, PathNodeGrid grid, Vector3 fromPos, Vector3 toPos)
+        private static bool IsLinePassable(CombatGameState combat, PathNodeGrid grid, Vector3 fromPos, Vector3 toPos, bool checkCliffBlocker)
         {
             if (grid == null || combat == null || combat.MapMetaData == null) return true;
             MapMetaData meta = combat.MapMetaData;
@@ -950,7 +1011,7 @@ namespace UCU_RallyPoint
             if (!meta.IsWithinBounds(fromIdx) || !meta.IsWithinBounds(toIdx)) return false;
             if (fromIdx.X == toIdx.X && fromIdx.Z == toIdx.Z) return true;
 
-            if (grid.FindBlockerReciprocal(fromPos, toPos)) return false;
+            if (checkCliffBlocker && grid.FindBlockerReciprocal(fromPos, toPos)) return false;
 
             List<Point> line = BresenhamLineUtil.BresenhamLine(fromIdx, toIdx);
             for (int k = 1; k < line.Count; k++)
@@ -1206,7 +1267,8 @@ namespace UCU_RallyPoint
 
         /// <summary>
         /// Projects point onto the closest passable-line segment of route (within maxRouteDist from start)
-        /// so a unit on a dead-end shoreline can never project across deep water or cliffs onto the far side.
+        /// so a unit on a dead-end shoreline can never project across deep water or distant cliffs onto the far side,
+        /// without falsely rejecting reachable PathNodes on hilly terrain right beside the route.
         /// </summary>
         private static bool TryProjectOntoRoute(
             CombatGameState combat,
@@ -1214,6 +1276,7 @@ namespace UCU_RallyPoint
             List<Vector3> route,
             Vector3 point,
             float maxRouteDist,
+            float hexWidth,
             out float progress,
             out float lateralDist)
         {
@@ -1245,7 +1308,6 @@ namespace UCU_RallyPoint
                 float distSq = ex * ex + ez * ez;
                 float segProgress = accumulated + segLen * t;
 
-                // Keep the closest MaxCandidates segments sorted ascending by DistSq.
                 if (count < MaxCandidates || distSq < best[count - 1].DistSq)
                 {
                     int insert = count < MaxCandidates ? count++ : MaxCandidates - 1;
@@ -1265,9 +1327,11 @@ namespace UCU_RallyPoint
                 accumulated += segLen;
             }
 
+            float cliffCheckDistSq = (hexWidth * 1.25f) * (hexWidth * 1.25f);
             for (int i = 0; i < count; i++)
             {
-                if (IsLinePassable(combat, grid, point, best[i].Point))
+                bool checkCliff = best[i].DistSq > cliffCheckDistSq;
+                if (IsLinePassable(combat, grid, point, best[i].Point, checkCliff))
                 {
                     progress = best[i].Progress;
                     lateralDist = Mathf.Sqrt(best[i].DistSq);

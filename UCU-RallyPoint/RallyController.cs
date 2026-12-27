@@ -35,7 +35,7 @@ namespace UCU_RallyPoint
         private int dispatchRound = -1;
         private float prepareStartedAt;
         private int cultureGeneration;
-        private const float MaxPrepareSeconds = 4f;
+        private const float MaxPrepareSeconds = 12f;
 
         internal static bool IsPickingActive => active != null && active.isPicking && active.CanShowRallyControls();
 
@@ -294,7 +294,15 @@ namespace UCU_RallyPoint
             for (int i = 0; i < pendingUnits.Count; i++)
             {
                 AbstractActor actor = pendingUnits[i];
-                if (actor.Pathing != null && !actor.Pathing.ArePathGridsComplete)
+                if (actor.Pathing == null) continue;
+                MoveType moveType = RallyPathfinder.PreferredGroundMoveType(actor);
+                PathNodeGrid grid = EnsureGridInitialized(actor, moveType);
+                if (grid != null && grid.OpenCount == 0 && grid.GetSampledPathNodes().Count == 0)
+                {
+                    actor.Pathing.ResetPathGrid(actor.CurrentPosition, actor.CurrentRotation.eulerAngles.y, actor, justStoodUp: false);
+                    grid = actor.Pathing.getGrid(moveType);
+                }
+                if (grid != null && grid.OpenCount > 0)
                 {
                     combat.PathingManager?.AddNewBlockingPath(actor.Pathing);
                 }
@@ -302,6 +310,26 @@ namespace UCU_RallyPoint
 
             TickPrepareDispatch();
             RefreshHud();
+        }
+
+        private PathNodeGrid EnsureGridInitialized(AbstractActor actor, MoveType moveType)
+        {
+            if (actor == null || actor.Pathing == null) return null;
+            PathNodeGrid grid = actor.Pathing.getGrid(moveType);
+            float hexWidth = combat != null && combat.HexGrid != null ? combat.HexGrid.HexWidth : 24f;
+            float expectedMax = moveType == MoveType.Sprinting ? actor.MaxSprintDistance : actor.MaxWalkDistance;
+
+            bool needsReset = grid == null
+                || grid.StartNode == null
+                || RallyPathfinder.FlatDistance(grid.WorldPosOrigin, actor.CurrentPosition) > hexWidth * 1.25f
+                || (expectedMax > 0.1f && grid.MaxDistance <= 0.1f);
+
+            if (needsReset)
+            {
+                actor.Pathing.ResetPathGrid(actor.CurrentPosition, actor.CurrentRotation.eulerAngles.y, actor, justStoodUp: false);
+                grid = actor.Pathing.getGrid(moveType);
+            }
+            return grid;
         }
 
         private void TickPrepareDispatch()
@@ -326,10 +354,13 @@ namespace UCU_RallyPoint
                     pendingUnits.RemoveAt(i);
                     continue;
                 }
-                if (!actor.Pathing.ArePathGridsComplete)
+
+                MoveType moveType = RallyPathfinder.PreferredGroundMoveType(actor);
+                PathNodeGrid grid = EnsureGridInitialized(actor, moveType);
+                if (grid != null && grid.OpenCount > 0)
                 {
-                    actor.Pathing.UpdateBuild(400);
-                    if (!actor.Pathing.ArePathGridsComplete)
+                    grid.UpdateBuild(600);
+                    if (grid.OpenCount > 0)
                     {
                         allReady = false;
                     }
@@ -346,7 +377,22 @@ namespace UCU_RallyPoint
             if (!allReady && !timedOut) return;
 
             isPreparingDispatch = false;
-            var batch = new List<AbstractActor>(pendingUnits);
+            var batch = new List<AbstractActor>(pendingUnits.Count);
+            for (int i = 0; i < pendingUnits.Count; i++)
+            {
+                AbstractActor actor = pendingUnits[i];
+                if (actor.Pathing != null) combat.PathingManager?.UnsetBlockingPath(actor.Pathing);
+                PathNodeGrid grid = actor.Pathing.getGrid(RallyPathfinder.PreferredGroundMoveType(actor));
+                bool gridReady = grid != null && grid.StartNode != null && grid.OpenCount == 0;
+                if (gridReady || RallyPathfinder.CanUnitJump(actor))
+                {
+                    batch.Add(actor);
+                }
+                else
+                {
+                    Main.Log.LogWarning($"Rally Point: skipped {actor.DisplayName} (movement grid still building after {MaxPrepareSeconds:F0}s, open={grid?.OpenCount ?? -1}); left under manual control.");
+                }
+            }
             pendingUnits.Clear();
 
             ExecuteBatch(batch);
@@ -370,7 +416,8 @@ namespace UCU_RallyPoint
             // Pre-build every invocation BEFORE publishing any of them: publishing the first movement invocation
             // triggers ActorMovementSequence.OnAdded -> RecomputePathingMessage synchronously, which clears nearby
             // units' PathNodeGrids before subsequent UpdateAIPath calls could read them.
-            var prepared = new List<(AbstractActor Actor, InvocationMessage Invocation, bool SuppressCamera)>(orders.Count);
+            var prepared = new List<(AbstractActor Actor, InvocationMessage Invocation, bool SuppressCamera, PlannedActionKind Kind)>(orders.Count);
+            int skippedCount = 0;
             for (int i = 0; i < orders.Count; i++)
             {
                 PlannedUnitOrder order = orders[i];
@@ -378,11 +425,16 @@ namespace UCU_RallyPoint
                 InvocationMessage inv = BuildInvocation(order, round, out bool suppressCamera);
                 if (inv != null)
                 {
-                    prepared.Add((order.Actor, inv, suppressCamera));
+                    prepared.Add((order.Actor, inv, suppressCamera, order.Kind));
+                }
+                else
+                {
+                    skippedCount++;
                 }
             }
 
             bool issuedAny = false;
+            int issuedMove = 0, issuedJump = 0, issuedDone = 0;
             for (int i = 0; i < prepared.Count; i++)
             {
                 if (combat.TurnDirector.IsInterleaved || combat.TurnDirector.IsInterleavePending || combat.TurnDirector.DoAnyUnitsHaveContactWithEnemy)
@@ -400,7 +452,12 @@ namespace UCU_RallyPoint
                 }
                 combat.MessageCenter.PublishMessage(entry.Invocation);
                 issuedAny = true;
+                if (entry.Kind == PlannedActionKind.Move) issuedMove++;
+                else if (entry.Kind == PlannedActionKind.Jump) issuedJump++;
+                else issuedDone++;
             }
+
+            Main.Log.Log($"Rally Point round {round}: batch={batch.Count} move={issuedMove} jump={issuedJump} done={issuedDone} manual={skippedCount}");
 
             if (issuedAny)
             {
@@ -429,6 +486,17 @@ namespace UCU_RallyPoint
                 actor.Pathing.ClearMeleeTarget();
                 actor.Pathing.UnlockPosition();
                 PathNode endNode = actor.Pathing.UpdateAIPath(order.Destination, order.LookTarget, order.MoveType);
+                if ((endNode == null || !actor.Pathing.HasPath) && order.MoveType == MoveType.Sprinting && actor.MaxWalkDistance > 0f)
+                {
+                    PathNodeGrid walkGrid = EnsureGridInitialized(actor, MoveType.Walking);
+                    int guard = 40;
+                    while (walkGrid != null && walkGrid.OpenCount > 0 && guard-- > 0)
+                    {
+                        walkGrid.UpdateBuild(500);
+                    }
+                    endNode = actor.Pathing.UpdateAIPath(order.Destination, order.LookTarget, MoveType.Walking);
+                }
+
                 if (endNode != null && actor.Pathing.HasPath)
                 {
                     suppressCamera = true;
@@ -436,10 +504,20 @@ namespace UCU_RallyPoint
                         ? (InvocationMessage)new MechMovementInvocation(moveMech, abilityConsumesFiring: false)
                         : new AbstractActorMovementInvocation(actor, abilityConsumesFiring: false);
                 }
+
+                Main.Log.LogWarning($"Rally Point: UpdateAIPath returned no path for {actor.DisplayName} (moveType={order.MoveType}); left under manual control.");
+                suppressCamera = false;
+                return null;
             }
 
             suppressCamera = false;
-            return new ReserveActorInvocation(actor, ReserveActorAction.DONE, round);
+            if (order.AtRallyGoal)
+            {
+                return new ReserveActorInvocation(actor, ReserveActorAction.DONE, round);
+            }
+
+            Main.Log.LogWarning($"Rally Point: could not plan move for {actor.DisplayName} ({order.DiagnosticReason}); left under manual control.");
+            return null;
         }
 
         private void CancelPreparing()
