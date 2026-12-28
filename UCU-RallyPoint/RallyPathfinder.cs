@@ -339,6 +339,7 @@ namespace UCU_RallyPoint
 
             // Build per-unit cell-verified, elevation- and hazard-aware long-range routes.
             var advancingRemaining = new List<float>(contexts.Count);
+            float minUnpinchedAdvance = float.MaxValue;
             float minPositiveAdvance = float.MaxValue;
             bool anyUnitNotAtGoal = false;
 
@@ -365,17 +366,25 @@ namespace UCU_RallyPoint
                 {
                     anyUnitNotAtGoal = true;
                     advancingRemaining.Add(remainingDist);
-                    if (maxAdvance > hexWidth * 0.4f && maxAdvance < minPositiveAdvance)
+                    if (maxAdvance >= hexWidth * 2f && maxAdvance < minUnpinchedAdvance)
+                    {
+                        minUnpinchedAdvance = maxAdvance;
+                    }
+                    if (maxAdvance >= hexWidth * 0.45f && maxAdvance < minPositiveAdvance)
                     {
                         minPositiveAdvance = maxAdvance;
                     }
                 }
             }
 
-            // Group pace matches the slowest advancing unit so fast units never race out front.
-            float groupPace = (anyUnitNotAtGoal && minPositiveAdvance < float.MaxValue)
-                ? minPositiveAdvance
-                : 0f;
+            // Group pace matches the slowest un-pinched advancing unit so fast units never race out front, while
+            // a single unit temporarily pinched under 2 hexes (e.g. tight bluff/rock) cannot freeze the rest of the team.
+            float groupPace = 0f;
+            if (anyUnitNotAtGoal)
+            {
+                if (minUnpinchedAdvance < float.MaxValue) groupPace = minUnpinchedAdvance;
+                else if (minPositiveAdvance < float.MaxValue) groupPace = minPositiveAdvance;
+            }
 
             // Use the median remaining distance among advancing units only for catch-up (never to stall other units
             // when a wheeled vehicle detours around hills or when two lances drop far apart).
@@ -474,13 +483,33 @@ namespace UCU_RallyPoint
             float maxProjDist = Mathf.Max(desiredAdvance, ctx.MaxAdvance) + hexWidth * 3f;
             float currentEndpointHazard = EvaluatePosHazard(combat, actor, actor.CurrentPosition, isEndpoint: true);
             float currentDistToTarget = FlatDistance(actor.CurrentPosition, turnTarget);
+            HexPoint3 curHex = combat.HexGrid.GetClosestHexPoint3OnGrid(actor.CurrentPosition);
+            bool mustVacate = reservedHexes.Contains(curHex);
+
+            if (atGoal && currentEndpointHazard <= 0f && !mustVacate)
+            {
+                return new PlannedUnitOrder
+                {
+                    Actor = actor,
+                    Kind = PlannedActionKind.Done,
+                    MoveType = MoveType.None,
+                    Destination = actor.CurrentPosition,
+                    LookTarget = lookTarget,
+                    AtRallyGoal = true,
+                    DiagnosticReason = "at-rally-goal"
+                };
+            }
+
+            float minMoveDist = hexWidth * 0.4f;
+            float minProgressGain = hexWidth * 0.45f;
 
             PathNode bestGroundNode = null;
             float bestGroundScore = float.MaxValue;
             float bestGroundProgress = 0f;
             float bestGroundHazard = float.MaxValue;
             float bestGroundLateral = float.MaxValue;
-            float bestGroundDirectGain = 0f;
+            float maxSeenGroundProg = 0f;
+            float maxSeenGroundDirect = float.MinValue;
 
             if (ctx.GroundNodes != null)
             {
@@ -489,6 +518,7 @@ namespace UCU_RallyPoint
                     PathNode node = ctx.GroundNodes[i];
                     if (node == null || !node.IsValidDestination) continue;
                     Vector3 pos = node.Position;
+                    if (FlatDistance(pos, actor.CurrentPosition) < minMoveDist) continue;
                     if (!IsSafeDestination(combat, actor, ctx.GroundGrid, pos)) continue;
                     HexPoint3 hex = combat.HexGrid.GetClosestHexPoint3OnGrid(pos);
                     if (reservedHexes.Contains(hex)) continue;
@@ -509,9 +539,25 @@ namespace UCU_RallyPoint
                         routeScore = lateralDist + 500f;
                     }
 
+                    if (projProgress > maxSeenGroundProg) maxSeenGroundProg = projProgress;
+                    if (directGain > maxSeenGroundDirect) maxSeenGroundDirect = directGain;
+
                     float walkHazard = ctx.PathHazards != null && ctx.PathHazards.TryGetValue(node, out float h) ? h : 0f;
                     float endHazard = EvaluatePosHazard(combat, actor, pos, isEndpoint: true);
                     float totalHazard = walkHazard + endHazard;
+
+                    // Only accept nodes that actually satisfy the movement acceptance criterion so a 0m stand-still
+                    // node can never outscore a genuinely advancing node and stall the unit.
+                    // Waive walkHazard only when escaping a real hazard (>= ModerateHazardPenalty) so a unit inside
+                    // multi-cell fire/lava can exit, while a unit in benign 25f terrain never crosses a worse hazard.
+                    bool escapesHazard = currentEndpointHazard > 0f
+                        && endHazard + 10f < currentEndpointHazard
+                        && (totalHazard + 10f < currentEndpointHazard || currentEndpointHazard >= ModerateHazardPenalty);
+                    bool qualifies = (!atGoal && (projProgress >= minProgressGain || directGain >= minProgressGain))
+                        || escapesHazard
+                        || mustVacate;
+                    if (!qualifies) continue;
+
                     float terrainPenalty = ComputeTerrainPenalty(ctx.GroundGrid, node.MapTerrainDataCell);
                     float score = routeScore + totalHazard + terrainPenalty * hexWidth * 0.2f;
 
@@ -521,7 +567,6 @@ namespace UCU_RallyPoint
                         bestGroundProgress = projProgress;
                         bestGroundHazard = totalHazard;
                         bestGroundLateral = lateralDist;
-                        bestGroundDirectGain = directGain;
                         bestGroundNode = node;
                     }
                 }
@@ -529,9 +574,7 @@ namespace UCU_RallyPoint
 
             PathNode bestJumpNode = null;
             float bestJumpScore = float.MaxValue;
-            float bestJumpProgress = 0f;
             float bestJumpHazard = float.MaxValue;
-            float bestJumpDirectGain = 0f;
             bool bestJumpCrossesBarrier = false;
 
             if (ctx.CanJump && ctx.JumpNodes != null)
@@ -542,6 +585,7 @@ namespace UCU_RallyPoint
                     PathNode node = ctx.JumpNodes[i];
                     if (node == null) continue;
                     Vector3 pos = node.Position;
+                    if (FlatDistance(pos, actor.CurrentPosition) < minMoveDist) continue;
                     if (!IsSafeDestination(combat, actor, ctx.GroundGrid, pos)) continue;
                     HexPoint3 hex = combat.HexGrid.GetClosestHexPoint3OnGrid(pos);
                     if (reservedHexes.Contains(hex)) continue;
@@ -572,13 +616,16 @@ namespace UCU_RallyPoint
                         routeScore = FlatDistance(pos, turnTarget) + 500f;
                     }
 
+                    bool qualifies = (!atGoal && (projProgress >= minProgressGain || directGain >= minProgressGain))
+                        || (currentEndpointHazard > 0f && endHazard + 10f < currentEndpointHazard)
+                        || mustVacate;
+                    if (!qualifies) continue;
+
                     float score = routeScore + endHazard;
                     if (score < bestJumpScore)
                     {
                         bestJumpScore = score;
-                        bestJumpProgress = projProgress;
                         bestJumpHazard = endHazard;
-                        bestJumpDirectGain = directGain;
                         bestJumpCrossesBarrier = crossesBarrier;
                         bestJumpNode = node;
                     }
@@ -590,15 +637,13 @@ namespace UCU_RallyPoint
             if (bestJumpNode != null)
             {
                 bool groundCleanAtSlot = bestGroundNode != null
-                    && bestGroundHazard <= 0.01f
+                    && bestGroundHazard < ModerateHazardPenalty
                     && Mathf.Abs(desiredAdvance - bestGroundProgress) <= hexWidth * 1.25f
                     && bestGroundLateral <= hexWidth * 1.25f;
 
                 if (bestGroundNode == null)
                 {
-                    useJump = bestJumpProgress >= hexWidth * 0.5f
-                        || bestJumpDirectGain >= hexWidth * 0.5f
-                        || (currentEndpointHazard > 0f && bestJumpHazard < currentEndpointHazard);
+                    useJump = true;
                 }
                 else if (bestJumpCrossesBarrier && bestJumpHazard <= bestGroundHazard)
                 {
@@ -610,51 +655,38 @@ namespace UCU_RallyPoint
                 }
             }
 
-            HexPoint3 curHex = combat.HexGrid.GetClosestHexPoint3OnGrid(actor.CurrentPosition);
-            bool mustVacate = reservedHexes.Contains(curHex);
-
             if (useJump)
             {
-                bool movedMeaningfully = FlatDistance(bestJumpNode.Position, actor.CurrentPosition) >= hexWidth * 0.5f;
-                bool improvesRoute = !atGoal && (bestJumpProgress >= hexWidth * 0.45f || bestJumpDirectGain >= hexWidth * 0.45f);
-                bool escapesHazard = currentEndpointHazard > 0f && bestJumpHazard + 10f < currentEndpointHazard;
-                if (movedMeaningfully && (improvesRoute || escapesHazard || mustVacate))
+                return new PlannedUnitOrder
                 {
-                    return new PlannedUnitOrder
-                    {
-                        Actor = actor,
-                        Kind = PlannedActionKind.Jump,
-                        MoveType = MoveType.Jumping,
-                        Destination = bestJumpNode.Position,
-                        LookTarget = lookTarget,
-                        AtRallyGoal = atGoal
-                    };
-                }
+                    Actor = actor,
+                    Kind = PlannedActionKind.Jump,
+                    MoveType = MoveType.Jumping,
+                    Destination = bestJumpNode.Position,
+                    LookTarget = lookTarget,
+                    AtRallyGoal = atGoal
+                };
             }
-            else if (bestGroundNode != null)
+
+            if (bestGroundNode != null)
             {
-                bool movedMeaningfully = FlatDistance(bestGroundNode.Position, actor.CurrentPosition) >= hexWidth * 0.5f;
-                bool improvesRoute = !atGoal && (bestGroundProgress >= hexWidth * 0.45f || bestGroundDirectGain >= hexWidth * 0.45f);
-                bool escapesHazard = currentEndpointHazard > 0f && bestGroundHazard + 10f < currentEndpointHazard;
-                if (movedMeaningfully && (improvesRoute || escapesHazard || mustVacate))
+                return new PlannedUnitOrder
                 {
-                    return new PlannedUnitOrder
-                    {
-                        Actor = actor,
-                        Kind = PlannedActionKind.Move,
-                        MoveType = ctx.GroundMoveType,
-                        Destination = bestGroundNode.Position,
-                        LookTarget = lookTarget,
-                        AtRallyGoal = atGoal
-                    };
-                }
+                    Actor = actor,
+                    Kind = PlannedActionKind.Move,
+                    MoveType = ctx.GroundMoveType,
+                    Destination = bestGroundNode.Position,
+                    LookTarget = lookTarget,
+                    AtRallyGoal = atGoal
+                };
             }
 
             int groundCount = ctx.GroundNodes != null ? ctx.GroundNodes.Count : 0;
             int jumpCount = ctx.JumpNodes != null ? ctx.JumpNodes.Count : 0;
+            float diagDirect = maxSeenGroundDirect > float.MinValue ? maxSeenGroundDirect : 0f;
             string reason = atGoal
                 ? "at-rally-goal"
-                : $"no-improving-node(rem={ctx.RemainingRouteDist:F0}m,maxAdv={ctx.MaxAdvance:F0}m,desAdv={desiredAdvance:F0}m,gNodes={groundCount},jNodes={jumpCount},gProg={bestGroundProgress:F0}m,gDirect={bestGroundDirectGain:F0}m)";
+                : $"no-improving-node(rem={ctx.RemainingRouteDist:F0}m,maxAdv={ctx.MaxAdvance:F0}m,desAdv={desiredAdvance:F0}m,gNodes={groundCount},jNodes={jumpCount},maxGProg={maxSeenGroundProg:F0}m,maxGDirect={diagDirect:F0}m)";
 
             return new PlannedUnitOrder
             {
@@ -697,7 +729,15 @@ namespace UCU_RallyPoint
             float totalLen = ComputePolylineLength(route);
             if (totalLen < 1f) return 0f;
 
-            float maxSearchDist = totalLen + hexWidth * 2f;
+            float groundReach = grid != null && grid.MaxDistance > 0f
+                ? grid.MaxDistance
+                : Mathf.Max(actor.MaxSprintDistance, actor.MaxWalkDistance);
+            float maxReach = groundReach;
+            if (jumpNodes != null && actor is Mech jumpMech && jumpMech.JumpDistance > maxReach)
+            {
+                maxReach = jumpMech.JumpDistance;
+            }
+            float maxSearchDist = Mathf.Max(maxReach * 1.3f, hexWidth * 4f) + hexWidth * 2f;
             float bestCleanProgress = 0f;
             float bestAnyProgress = 0f;
 
@@ -716,7 +756,7 @@ namespace UCU_RallyPoint
 
                     float walkHazard = pathHazards != null && pathHazards.TryGetValue(node, out float h) ? h : 0f;
                     float endHazard = EvaluatePosHazard(combat, actor, pos, isEndpoint: true);
-                    if (walkHazard + endHazard <= 0.01f && progress > bestCleanProgress)
+                    if (walkHazard + endHazard < ModerateHazardPenalty && progress > bestCleanProgress)
                     {
                         bestCleanProgress = progress;
                     }
@@ -737,14 +777,14 @@ namespace UCU_RallyPoint
                     if (progress > bestAnyProgress) bestAnyProgress = progress;
 
                     float endHazard = EvaluatePosHazard(combat, actor, pos, isEndpoint: true);
-                    if (endHazard <= 0.01f && progress > bestCleanProgress)
+                    if (endHazard < ModerateHazardPenalty && progress > bestCleanProgress)
                     {
                         bestCleanProgress = progress;
                     }
                 }
             }
 
-            float bestProgress = bestCleanProgress > hexWidth * 0.4f ? bestCleanProgress : bestAnyProgress;
+            float bestProgress = bestCleanProgress >= hexWidth * 0.45f ? bestCleanProgress : bestAnyProgress;
             return Mathf.Min(bestProgress, totalLen);
         }
 
@@ -1510,7 +1550,7 @@ namespace UCU_RallyPoint
                 {
                     if (penalty < MajorHazardPenalty) penalty = MajorHazardPenalty;
                 }
-                else
+                else if (isEndpoint)
                 {
                     if (penalty < MinorHazardPenalty) penalty = MinorHazardPenalty;
                 }
