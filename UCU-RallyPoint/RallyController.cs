@@ -32,6 +32,7 @@ namespace UCU_RallyPoint
         private bool hasReachedMovableTurn;
         private readonly List<AbstractActor> pendingUnits = new List<AbstractActor>();
         private readonly HashSet<string> dispatchedThisRound = new HashSet<string>(StringComparer.Ordinal);
+        private readonly HashSet<string> finalizedFallbackThisRound = new HashSet<string>(StringComparer.Ordinal);
         private int dispatchRound = -1;
         private float prepareStartedAt;
         private int cultureGeneration;
@@ -84,6 +85,7 @@ namespace UCU_RallyPoint
             hasReachedMovableTurn = false;
             pendingUnits.Clear();
             dispatchedThisRound.Clear();
+            finalizedFallbackThisRound.Clear();
             dispatchRound = -1;
             hasRallyPoint = false;
             formationOffsets.Clear();
@@ -130,6 +132,7 @@ namespace UCU_RallyPoint
             isPreparingDispatch = false;
             pendingUnits.Clear();
             dispatchedThisRound.Clear();
+            finalizedFallbackThisRound.Clear();
         }
 
         private void OnMissionEnded(MessageCenterMessage _)
@@ -140,6 +143,11 @@ namespace UCU_RallyPoint
         private void Update()
         {
             if (combat == null || hud == null || combat.TurnDirector == null) return;
+
+            if (!isPreparingDispatch)
+            {
+                TryFinalizeStuckUnits();
+            }
 
             bool allowed = CanShowRallyControls();
             if (!allowed)
@@ -499,10 +507,14 @@ namespace UCU_RallyPoint
 
                 if (endNode != null && actor.Pathing.HasPath)
                 {
+                    // Sprinting never auto-braces; setting abilityConsumesFiring closes activation even for
+                    // CanShootAfterSprinting units. Walking keeps false to preserve pre-contact AutoBrace,
+                    // with TryFinalizeStuckUnits recovering any mod that suppresses AutoBrace/ConsumesActivation.
+                    bool consumesFiring = actor.Pathing.MoveType == MoveType.Sprinting;
                     suppressCamera = true;
                     return actor is Mech moveMech
-                        ? (InvocationMessage)new MechMovementInvocation(moveMech, abilityConsumesFiring: false)
-                        : new AbstractActorMovementInvocation(actor, abilityConsumesFiring: false);
+                        ? (InvocationMessage)new MechMovementInvocation(moveMech, abilityConsumesFiring: consumesFiring)
+                        : new AbstractActorMovementInvocation(actor, abilityConsumesFiring: consumesFiring);
                 }
 
                 Main.Log.LogWarning($"Rally Point: UpdateAIPath returned no path for {actor.DisplayName} (moveType={order.MoveType}); left under manual control.");
@@ -518,6 +530,38 @@ namespace UCU_RallyPoint
 
             Main.Log.LogWarning($"Rally Point: could not plan move for {actor.DisplayName} ({order.DiagnosticReason}); left under manual control.");
             return null;
+        }
+
+        private void TryFinalizeStuckUnits()
+        {
+            if (dispatchedThisRound.Count == 0 || combat.TurnDirector.CurrentRound != dispatchRound) return;
+            if (combat.TurnDirector.IsInterleaved || combat.TurnDirector.IsMissionOver) return;
+            if (combat.LocalPlayerTeam == null || !combat.LocalPlayerTeam.IsActive) return;
+            if (combat.StackManager == null || combat.StackManager.TopSequence is InterruptSequence) return;
+
+            List<AbstractActor> units = combat.LocalPlayerTeam.units;
+            if (units == null) return;
+
+            for (int i = 0; i < units.Count; i++)
+            {
+                if (combat.TurnDirector.IsInterleaved || combat.TurnDirector.IsMissionOver || !combat.LocalPlayerTeam.IsActive)
+                {
+                    break;
+                }
+
+                AbstractActor actor = units[i];
+                if (actor == null || actor.IsDead || actor.IsFlaggedForDeath) continue;
+                if (!dispatchedThisRound.Contains(actor.GUID) || finalizedFallbackThisRound.Contains(actor.GUID)) continue;
+                if (UcuCompat.IsOtherPlayersUnit(hud, actor)) continue;
+
+                if (actor.HasBegunActivation && !actor.HasActivatedThisRound && actor.MovingToPosition == null
+                    && combat.StackManager.GetOrderSequencesForOwningActor(actor).Count == 0)
+                {
+                    finalizedFallbackThisRound.Add(actor.GUID);
+                    Main.Log.LogWarning($"Rally Point: finalizing {actor.DisplayName} with DONE fallback after rally move left activation open.");
+                    combat.MessageCenter.PublishMessage(new ReserveActorInvocation(actor, ReserveActorAction.DONE, dispatchRound));
+                }
+            }
         }
 
         private void CancelPreparing()
