@@ -55,6 +55,7 @@ namespace UCU_RallyPoint
             try
             {
                 harmony.PatchAll(typeof(Main).Assembly);
+                UcuCompat.RegisterCoopRallySuppression();
             }
             catch (Exception e)
             {
@@ -71,6 +72,7 @@ namespace UCU_RallyPoint
         {
             if (__instance == null || Combat == null) return;
             RallyCameraGuard.Clear();
+            RallyVoGuard.Clear();
             var controller = __instance.GetComponent<RallyController>() ?? __instance.gameObject.AddComponent<RallyController>();
             controller.Init(__instance, Combat);
         }
@@ -82,6 +84,7 @@ namespace UCU_RallyPoint
         private static void Prefix(CombatHUD __instance)
         {
             RallyCameraGuard.Clear();
+            RallyVoGuard.Clear();
             if (__instance == null) return;
             var controller = __instance.GetComponent<RallyController>();
             if (controller != null) UnityEngine.Object.DestroyImmediate(controller);
@@ -152,6 +155,94 @@ namespace UCU_RallyPoint
         private static bool Prefix(MechJumpSequence __instance)
         {
             return __instance == null || !RallyCameraGuard.ShouldSuppress(__instance.owningActor);
+        }
+    }
+
+    [HarmonyPatch(typeof(ActorMovementSequence), nameof(ActorMovementSequence.OnAdded))]
+    internal static class MoveOnAddedVoPatch
+    {
+        [HarmonyPriority(Priority.First)]
+        private static void Prefix(ActorMovementSequence __instance, out bool __state)
+        {
+            __state = __instance != null && RallyCameraGuard.ShouldSuppress(__instance.owningActor);
+            if (__state)
+            {
+                int rootGuid = __instance.RootSequenceGUID == -1 ? __instance.SequenceGUID : __instance.RootSequenceGUID;
+                RallyVoGuard.BeginScope($"MechMovementSequence_{rootGuid}_{__instance.SequenceGUID}");
+            }
+        }
+
+        [HarmonyPriority(Priority.Last)]
+        private static Exception Finalizer(bool __state, Exception __exception)
+        {
+            if (__state) RallyVoGuard.EndScope(invokePendingCallback: __exception == null);
+            return __exception;
+        }
+    }
+
+    [HarmonyPatch(typeof(MechJumpSequence), nameof(MechJumpSequence.OnAdded))]
+    internal static class JumpOnAddedVoPatch
+    {
+        [HarmonyPriority(Priority.First)]
+        private static void Prefix(MechJumpSequence __instance, out bool __state)
+        {
+            __state = __instance != null && RallyCameraGuard.ShouldSuppress(__instance.owningActor);
+            if (__state)
+            {
+                int rootGuid = __instance.RootSequenceGUID == -1 ? __instance.SequenceGUID : __instance.RootSequenceGUID;
+                RallyVoGuard.BeginScope($"MechJumpSequence_{rootGuid}_{__instance.SequenceGUID}");
+            }
+        }
+
+        [HarmonyPriority(Priority.Last)]
+        private static Exception Finalizer(bool __state, Exception __exception)
+        {
+            if (__state) RallyVoGuard.EndScope(invokePendingCallback: __exception == null);
+            return __exception;
+        }
+    }
+
+    [HarmonyPatch(typeof(AbstractActor), nameof(AbstractActor.PlayDoneVO))]
+    internal static class PlayDoneVoPatch
+    {
+        private static bool Prefix(AbstractActor __instance)
+        {
+            return __instance == null || !RallyCameraGuard.ShouldSuppress(__instance);
+        }
+    }
+
+    [HarmonyPatch(typeof(AudioEventManager), nameof(AudioEventManager.CreateVOQueue))]
+    internal static class CreateVoQueuePatch
+    {
+        private static bool Prefix(
+            string id,
+            MessageCenterMessage queueCompleteMessage,
+            AkCallbackManager.EventCallback queueCompleteCallback,
+            ref VOQueue __result)
+        {
+            if (!RallyVoGuard.TrySuppressCreate(id, queueCompleteMessage, queueCompleteCallback)) return true;
+            __result = null;
+            return false;
+        }
+    }
+
+    [HarmonyPatch(typeof(AudioEventManager), nameof(AudioEventManager.QueueVOEvent))]
+    internal static class QueueVoEventPatch
+    {
+        private static bool Prefix(string queueId)
+        {
+            return !RallyVoGuard.IsQueueSuppressed(queueId);
+        }
+    }
+
+    [HarmonyPatch(typeof(AudioEventManager), nameof(AudioEventManager.StartVOQueue))]
+    internal static class StartVoQueuePatch
+    {
+        private static bool Prefix()
+        {
+            if (!RallyVoGuard.TryConsumeSuppressedStart(out AkCallbackManager.EventCallback pendingCallback)) return true;
+            pendingCallback?.Invoke(null, AkCallbackType.AK_EndOfEvent, null);
+            return false;
         }
     }
 }

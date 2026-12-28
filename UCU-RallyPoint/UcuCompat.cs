@@ -1,5 +1,6 @@
 using System;
 using System.Collections;
+using System.Globalization;
 using System.Reflection;
 using BattleTech;
 using BattleTech.UI;
@@ -15,6 +16,7 @@ namespace UCU_RallyPoint
     internal static class UcuCompat
     {
         private static bool initialized;
+        private static bool coopSideDataRegistered;
         private static Func<CombatSelectionHandler, AbstractActor, bool> isOtherPlayersUnit;
         private static Func<AbstractActor, bool> isAttached;
         private static Func<AbstractActor, bool> isMovementLocked;
@@ -148,6 +150,75 @@ namespace UCU_RallyPoint
             ovEndInstability = AccessTools.Field(overlayType, "EndOfMoveInstability");
             ovDesignMaskId = AccessTools.Field(overlayType, "DesignMaskId");
             overlaysReady = ovVisibility != null;
+        }
+
+        internal static void RegisterCoopRallySuppression()
+        {
+            if (coopSideDataRegistered) return;
+            coopSideDataRegistered = true;
+
+            Type sideDataType = AccessTools.TypeByName("BattleTech.CoopInvocationSideData");
+            if (sideDataType == null) return;
+
+            MethodInfo register = AccessTools.Method(
+                sideDataType,
+                "Register",
+                new[] { typeof(string), typeof(Func<object, string>), typeof(Action<object, string>) });
+            if (register == null) return;
+
+            try
+            {
+                register.Invoke(null, new object[]
+                {
+                    "UCU_RallyPoint_Suppress",
+                    (Func<object, string>)CaptureCoopRallySuppression,
+                    (Action<object, string>)ApplyCoopRallySuppression
+                });
+            }
+            catch (Exception e)
+            {
+                Main.Log.LogWarning("Could not register CoopInvocationSideData for Rally Point VO suppression.", e);
+            }
+        }
+
+        private static string CaptureCoopRallySuppression(object invocation)
+        {
+            if (invocation == null) return null;
+            string actorGuid = ExtractRallyActorGuid(invocation);
+            if (string.IsNullOrEmpty(actorGuid)) return null;
+
+            CombatGameState combat = UnityGameInstance.BattleTechGame != null ? UnityGameInstance.BattleTechGame.Combat : null;
+            if (combat == null || combat.TurnDirector == null || combat.TurnDirector.IsInterleaved) return null;
+
+            AbstractActor actor = combat.FindActorByGUID(actorGuid);
+            if (!RallyCameraGuard.ShouldSuppress(actor)) return null;
+
+            return combat.TurnDirector.CurrentRound.ToString(CultureInfo.InvariantCulture) + ":" + actorGuid;
+        }
+
+        private static void ApplyCoopRallySuppression(object invocation, string data)
+        {
+            if (invocation == null || string.IsNullOrEmpty(data)) return;
+            int sep = data.IndexOf(':');
+            if (sep <= 0 || sep >= data.Length - 1) return;
+            if (!int.TryParse(data.Substring(0, sep), NumberStyles.Integer, CultureInfo.InvariantCulture, out int round)) return;
+
+            string actorGuid = data.Substring(sep + 1);
+            CombatGameState combat = UnityGameInstance.BattleTechGame != null ? UnityGameInstance.BattleTechGame.Combat : null;
+            if (combat == null || combat.TurnDirector == null || combat.TurnDirector.IsInterleaved) return;
+
+            AbstractActor actor = combat.FindActorByGUID(actorGuid);
+            if (actor == null) return;
+
+            RallyCameraGuard.Mark(actor, round);
+        }
+
+        private static string ExtractRallyActorGuid(object invocation)
+        {
+            if (invocation is AbstractActorMovementInvocation moveInv) return moveInv.ActorGUID;
+            if (invocation is MechJumpInvocation jumpInv) return jumpInv.MechGUID;
+            if (invocation is ReserveActorInvocation resInv && resInv.ReserveAction == ReserveActorAction.DONE) return resInv.targetGUID;
+            return null;
         }
 
         internal static bool IsOtherPlayersUnit(CombatHUD hud, AbstractActor actor)

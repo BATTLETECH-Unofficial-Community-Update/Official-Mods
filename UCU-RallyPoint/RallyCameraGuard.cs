@@ -4,8 +4,8 @@ using BattleTech;
 namespace UCU_RallyPoint
 {
     /// <summary>
-    /// Tracks units currently executing a rally-point move or jump so cinematic single-unit camera cuts are suppressed
-    /// only for those orders and never for manual moves or enemy turns.
+    /// Tracks units currently executing a rally-point order so cinematic single-unit camera cuts and confirmation
+    /// pilot VO queues are suppressed only for those orders and never for manual moves or enemy turns.
     /// </summary>
     internal static class RallyCameraGuard
     {

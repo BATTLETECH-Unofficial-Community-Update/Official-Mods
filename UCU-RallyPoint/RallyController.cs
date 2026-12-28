@@ -79,6 +79,7 @@ namespace UCU_RallyPoint
             ModStrings.CultureChanged -= OnCultureChanged;
             SubscribeMessages(false);
             RallyCameraGuard.Clear();
+            RallyVoGuard.Clear();
 
             isPicking = false;
             isPreparingDispatch = false;
@@ -424,16 +425,16 @@ namespace UCU_RallyPoint
             // Pre-build every invocation BEFORE publishing any of them: publishing the first movement invocation
             // triggers ActorMovementSequence.OnAdded -> RecomputePathingMessage synchronously, which clears nearby
             // units' PathNodeGrids before subsequent UpdateAIPath calls could read them.
-            var prepared = new List<(AbstractActor Actor, InvocationMessage Invocation, bool SuppressCamera, PlannedActionKind Kind)>(orders.Count);
+            var prepared = new List<(AbstractActor Actor, InvocationMessage Invocation, PlannedActionKind Kind)>(orders.Count);
             int skippedCount = 0;
             for (int i = 0; i < orders.Count; i++)
             {
                 PlannedUnitOrder order = orders[i];
                 if (!RallyPathfinder.IsEligibleUnit(order.Actor, hud) || dispatchedThisRound.Contains(order.Actor.GUID)) continue;
-                InvocationMessage inv = BuildInvocation(order, round, out bool suppressCamera);
+                InvocationMessage inv = BuildInvocation(order, round);
                 if (inv != null)
                 {
-                    prepared.Add((order.Actor, inv, suppressCamera, order.Kind));
+                    prepared.Add((order.Actor, inv, order.Kind));
                 }
                 else
                 {
@@ -454,10 +455,7 @@ namespace UCU_RallyPoint
                 if (!RallyPathfinder.IsEligibleUnit(entry.Actor, hud) || dispatchedThisRound.Contains(entry.Actor.GUID)) continue;
 
                 dispatchedThisRound.Add(entry.Actor.GUID);
-                if (entry.SuppressCamera)
-                {
-                    RallyCameraGuard.Mark(entry.Actor, round);
-                }
+                RallyCameraGuard.Mark(entry.Actor, round);
                 combat.MessageCenter.PublishMessage(entry.Invocation);
                 issuedAny = true;
                 if (entry.Kind == PlannedActionKind.Move) issuedMove++;
@@ -474,7 +472,7 @@ namespace UCU_RallyPoint
             }
         }
 
-        private InvocationMessage BuildInvocation(PlannedUnitOrder order, int round, out bool suppressCamera)
+        private InvocationMessage BuildInvocation(PlannedUnitOrder order, int round)
         {
             AbstractActor actor = order.Actor;
             if (order.Kind == PlannedActionKind.Jump && actor is Mech jumpMech)
@@ -485,7 +483,6 @@ namespace UCU_RallyPoint
                     ? Quaternion.LookRotation(facing.normalized, Vector3.up)
                     : actor.CurrentRotation;
 
-                suppressCamera = true;
                 return new MechJumpInvocation(jumpMech, order.Destination, rot, abilityConsumesFiring: false);
             }
 
@@ -511,18 +508,15 @@ namespace UCU_RallyPoint
                     // CanShootAfterSprinting units. Walking keeps false to preserve pre-contact AutoBrace,
                     // with TryFinalizeStuckUnits recovering any mod that suppresses AutoBrace/ConsumesActivation.
                     bool consumesFiring = actor.Pathing.MoveType == MoveType.Sprinting;
-                    suppressCamera = true;
                     return actor is Mech moveMech
                         ? (InvocationMessage)new MechMovementInvocation(moveMech, abilityConsumesFiring: consumesFiring)
                         : new AbstractActorMovementInvocation(actor, abilityConsumesFiring: consumesFiring);
                 }
 
                 Main.Log.LogWarning($"Rally Point: UpdateAIPath returned no path for {actor.DisplayName} (moveType={order.MoveType}); left under manual control.");
-                suppressCamera = false;
                 return null;
             }
 
-            suppressCamera = false;
             if (order.AtRallyGoal)
             {
                 return new ReserveActorInvocation(actor, ReserveActorAction.DONE, round);
@@ -558,6 +552,7 @@ namespace UCU_RallyPoint
                     && combat.StackManager.GetOrderSequencesForOwningActor(actor).Count == 0)
                 {
                     finalizedFallbackThisRound.Add(actor.GUID);
+                    RallyCameraGuard.Mark(actor, dispatchRound);
                     Main.Log.LogWarning($"Rally Point: finalizing {actor.DisplayName} with DONE fallback after rally move left activation open.");
                     combat.MessageCenter.PublishMessage(new ReserveActorInvocation(actor, ReserveActorAction.DONE, dispatchRound));
                 }
