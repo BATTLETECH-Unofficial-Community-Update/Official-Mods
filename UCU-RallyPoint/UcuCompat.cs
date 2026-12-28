@@ -21,6 +21,7 @@ namespace UCU_RallyPoint
         private static Func<AbstractActor, bool> isAttached;
         private static Func<AbstractActor, bool> isMovementLocked;
         private static Func<AbstractActor, bool> isMovementOnline;
+        private static Func<AbstractActor, bool> isAirborne;
 
         private static Func<bool> isInManualDeployGetter;
         private static FieldInfo isInManualDeployField;
@@ -57,6 +58,12 @@ namespace UCU_RallyPoint
             if (coldStartType != null)
             {
                 BindStaticBool(coldStartType, "IsMovementOnline", out isMovementOnline);
+            }
+
+            Type waterSurfaceType = AccessTools.TypeByName("BattleTech.UcuWaterSurface");
+            if (waterSurfaceType != null)
+            {
+                BindStaticBool(waterSurfaceType, "IsAirborne", out isAirborne);
             }
 
             Type deployHelperType = AccessTools.TypeByName("CustomUnits.DeployManualHelper");
@@ -247,6 +254,12 @@ namespace UCU_RallyPoint
         {
             EnsureInit();
             return isMovementOnline == null || actor == null || isMovementOnline(actor);
+        }
+
+        internal static bool IsAirborne(AbstractActor actor)
+        {
+            EnsureInit();
+            return isAirborne != null && actor != null && isAirborne(actor);
         }
 
         internal static bool IsInManualDeploySequence()
