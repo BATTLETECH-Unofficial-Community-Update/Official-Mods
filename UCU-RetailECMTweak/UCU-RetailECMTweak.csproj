@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <!-- tests is a project of its own. -->
+    <DefaultItemExcludes>$(DefaultItemExcludes);tests/**</DefaultItemExcludes>
+  </PropertyGroup>
+  <ItemGroup>
+    <Reference Include="Assembly-CSharp" HintPath="$(BattleTechManaged)/Assembly-CSharp.dll" Private="false"/>
+    <Reference Include="0Harmony" HintPath="$(ModTekLib)/0Harmony.dll" Private="false"/>
+    <Reference Include="Newtonsoft.Json" HintPath="$(BattleTechManaged)/Newtonsoft.Json.dll" Private="false"/>
+    <Reference Include="UnityEngine.CoreModule" HintPath="$(BattleTechManaged)/UnityEngine.CoreModule.dll" Private="false"/>
+  </ItemGroup>
+</Project>

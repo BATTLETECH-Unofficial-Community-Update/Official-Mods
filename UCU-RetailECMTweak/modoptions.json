@@ -1,0 +1,36 @@
+{
+  "name": "Retail ECM Tweak",
+  "description": "How long the base game's prototype ECM field hides units from the AI. With another mod that changes ECM installed, these options do nothing.",
+  "settingsFile": "settings.json",
+  "settingsFormat": "json",
+  "options": [
+    {
+      "key": "ExtraCharges",
+      "label": "Extra Stealth Charges",
+      "tooltip": "Stealth Charges that each unit in the ECM field gets on top of the base game's 1, or 2 for the carrier. Enemy ECM gets them too. 0 is the base game. In co-op all players need the same number.",
+      "section": "General",
+      "type": "int",
+      "default": 1,
+      "min": 0,
+      "max": 2,
+      "step": 1,
+      "applyMode": "restart",
+      "reflectType": "UCURetailECMTweak.ModEntry",
+      "reflectMember": "Settings.ExtraCharges"
+    },
+    {
+      "key": "AiPull",
+      "label": "AI's pull into the field",
+      "tooltip": "How strongly the AI wants to get a unit into your ECM field. 100 is the base game, where the first unit that can reach the field runs in. Low values make it weigh the field against cover and range. Counts from the next battle. In co-op the host's number counts.",
+      "section": "General",
+      "type": "int",
+      "default": 4,
+      "min": 2,
+      "max": 100,
+      "step": 1,
+      "applyMode": "live",
+      "reflectType": "UCURetailECMTweak.ModEntry",
+      "reflectMember": "Settings.AiPull"
+    }
+  ]
+}

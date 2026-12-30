@@ -1,0 +1,12 @@
+{
+  "Name": "UCU-RetailECMTweak",
+  "Enabled": true,
+  "Version": "0.1.0",
+  "Author": "BTUCU",
+  "Description": "Makes the base game's ECM fields (Raven, Cataphract CTF-0X, the prototype ECM part) last longer against the AI: one more Stealth Charge for each unit in the field, and an AI that is less eager to run in. Defers to any other ECM-related mod in your modpack: with one installed, this mod does nothing.",
+  "DependsOn": [],
+  "OptionallyDependsOn": [ "ModOptions" ],
+  "ConflictsWith": [],
+  "DLL": "UCU-RetailECMTweak.dll",
+  "DLLEntryPoint": "UCURetailECMTweak.ModEntry.Init"
+}

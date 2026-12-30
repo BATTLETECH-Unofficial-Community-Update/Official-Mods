@@ -36,7 +36,7 @@ done
 
 dist="$root/dist"
 rm -rf "$dist"
-for project in AsyncBuildingLines/AsyncBuildingLines.csproj FastPathing/src/FastPathing.csproj FlashpointList/FlashpointList.csproj RadialWheels/RadialWheels.csproj StoreFilters/StoreFilters.csproj UCU-Environment/UCU-Environment.csproj UCU-RallyPoint/UCU-RallyPoint.csproj; do
+for project in AsyncBuildingLines/AsyncBuildingLines.csproj FastPathing/src/FastPathing.csproj FlashpointList/FlashpointList.csproj RadialWheels/RadialWheels.csproj StoreFilters/StoreFilters.csproj UCU-Environment/UCU-Environment.csproj UCU-RallyPoint/UCU-RallyPoint.csproj UCU-RetailECMTweak/UCU-RetailECMTweak.csproj; do
     name=${project%%/*}
     # ${props[@]+...}: an empty array is an unbound variable to the bash 3.2 that macOS ships
     dotnet build "$(native "$root/$project")" -c Release -o "$(native "$dist/build/$name")" --no-incremental -nologo ${props[@]+"${props[@]}"}
@@ -80,7 +80,7 @@ for mod in index['mods']:
         d = os.path.join(source, extra_dir)
         if os.path.isdir(d):
             files += [(os.path.join(d, f), extra_dir + '/' + f) for f in sorted(os.listdir(d)) if os.path.isfile(os.path.join(d, f))]
-    for extra_file in ('ai-disclosure.json', 'docs/ai-disclosure.svg'):
+    for extra_file in ('ai-disclosure.json', 'docs/ai-disclosure.svg', 'settings.json', 'modoptions.json'):
         p = os.path.join(source, *extra_file.split('/'))
         if os.path.isfile(p):
             files.append((p, extra_file))

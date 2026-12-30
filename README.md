@@ -24,6 +24,7 @@ The mods in this repository are released under the [GNU General Public License, 
 | [StoreFilters](StoreFilters/README.md) | BTUCU | Adds weight class and whole/parts filters, a name search, sorting and a count of what you own to the store | New |
 | [UCU-Environment](UCU-Environment/README.md) | BTUCU | Replaces stock biome trees across all 7 biomes with higher-detail procedural meshes and 2K PBR bark and foliage textures | New |
 | [Rally Point](UCU-RallyPoint/README.md) | BTUCU | Sets a pre-contact rally point on the battlefield and advances your units toward it in formation at the slowest unit's pace | New |
+| [UCU-RetailECMTweak](UCU-RetailECMTweak/README.md) | BTUCU | Makes the base game's ECM fields, such as the Raven's, last longer against the AI. Does nothing when another mod changes ECM | New |
 
 ## Official mods in their own repositories
 

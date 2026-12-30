@@ -88,6 +88,17 @@
                      "version":  "0.1.7",
                      "asset":  "UCU-RallyPoint-0.1.7.zip",
                      "sha256":  "bf59868188fb3d5738535c9c3ad98bf991e48ec38f444c58869334ccd4db2835"
+                 },
+                 {
+                     "id":  "UCU-RetailECMTweak",
+                     "name":  "Retail ECM Tweak",
+                     "description":  "Makes the base game's ECM fields, such as the Raven's, last longer against the AI. Does nothing when another mod changes ECM.",
+                     "author":  "BTUCU",
+                     "folder":  "UCU-RetailECMTweak",
+                     "ucu":  "3.3.0",
+                     "version":  "0.1.0",
+                     "asset":  "UCU-RetailECMTweak-0.1.0.zip",
+                     "sha256":  "ea39424640dac1c0a3e7036eb967419d06526251b98d8a28617c476e02a43396"
                  }
              ],
     "modtek":  {
