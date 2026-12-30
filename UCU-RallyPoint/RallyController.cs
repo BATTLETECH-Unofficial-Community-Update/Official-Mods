@@ -581,6 +581,7 @@ namespace UCU_RallyPoint
         private bool CanShowRallyControls()
         {
             if (combat == null || hud == null || combat.TurnDirector == null || combat.LocalPlayerTeam == null) return false;
+            if (combat.ActiveContract != null && combat.ActiveContract.ContractTypeValue != null && combat.ActiveContract.IsTutorial) return false;
             TurnDirector td = combat.TurnDirector;
             if (!td.GameHasBegun || td.IsMissionOver || td.CurrentRound < 1) return false;
             if (td.IsInterleaved || td.IsInterleavePending || td.DoAnyUnitsHaveContactWithEnemy) return false;
@@ -637,6 +638,7 @@ namespace UCU_RallyPoint
             {
                 AbstractActor actor = teamUnits[i];
                 if (actor == null || actor.IsDead || actor.IsFlaggedForDeath || !actor.CanMove) continue;
+                if (!string.IsNullOrEmpty(actor.MoveRestrictedRegionID) || actor.ForceMeleeMovesOnly) continue;
                 if (RallyPathfinder.IsDeployDirectorActor(actor)) continue;
                 if (UcuCompat.IsOtherPlayersUnit(hud, actor)) continue;
                 if (UcuCompat.IsMovementLocked(actor) || !UcuCompat.IsMovementOnline(actor)) continue;

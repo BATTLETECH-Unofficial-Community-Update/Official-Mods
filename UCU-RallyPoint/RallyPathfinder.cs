@@ -187,6 +187,7 @@ namespace UCU_RallyPoint
             if (actor == null || actor.IsDead || actor.IsFlaggedForDeath) return false;
             if (IsDeployDirectorActor(actor)) return false;
             if (actor.Pathing == null || !actor.CanMove || actor.IsProne) return false;
+            if (!string.IsNullOrEmpty(actor.MoveRestrictedRegionID) || actor.ForceMeleeMovesOnly) return false;
             if (actor.HasActivatedThisRound || actor.HasBegunActivation || actor.HasMovedThisRound) return false;
             if (UcuCompat.IsOtherPlayersUnit(hud, actor)) return false;
             if (UcuCompat.IsMovementLocked(actor) || !UcuCompat.IsMovementOnline(actor)) return false;
@@ -202,6 +203,88 @@ namespace UCU_RallyPoint
             if (!Main.Settings.AllowJump) return false;
             if (!(actor is Mech mech)) return false;
             return mech.WorkingJumpjets > 0 && mech.JumpDistance > 0f && mech.JumpPathing != null;
+        }
+
+        /// <summary>
+        /// Samples valid jump landing hexes for mech with terrain height populated BEFORE checking 3D jump range.
+        /// Works around HBS's JumpPathing.GetHexGridSampledPathNodes(), which measures 3D distance against HexGrid's
+        /// y=0 points before calling GetLerpedHeightAt and returns zero nodes on maps whose terrain elevation exceeds
+        /// JumpDistance (e.g. a 4-jumpjet Blackjack at 150m on maps at y=169-182m).
+        /// </summary>
+        internal static List<PathNode> SampleJumpNodes(CombatGameState combat, Mech mech)
+        {
+            if (combat == null || combat.Constants == null || combat.HexGrid == null || combat.MapMetaData == null
+                || combat.EncounterLayerData == null || mech == null || mech.JumpPathing == null
+                || mech.Pathing == null || mech.PathingCaps == null)
+            {
+                return null;
+            }
+
+            float jumpDist = mech.JumpDistance;
+            float hexWidth = combat.HexGrid.HexWidth;
+            if (jumpDist <= 0f || hexWidth <= 0.01f)
+            {
+                return null;
+            }
+
+            // Retail Jump UI evaluates landing spots with MoveType.Walking. Previous rally rounds leave MoveType at
+            // Sprinting (and manual reverse leaves Backward), which would apply sprint/backward terrain costs or a 0m
+            // MaxCost inside JumpPathing.IsValidLandingSpot. Prefer Walking when initialized, falling back to Sprinting.
+            MoveType sampleMoveType = MoveType.Walking;
+            PathNodeGrid selectedGrid = mech.Pathing.getGrid(MoveType.Walking);
+            if (selectedGrid == null || selectedGrid.MaxDistance <= 0f)
+            {
+                PathNodeGrid sprintGrid = mech.Pathing.getGrid(MoveType.Sprinting);
+                if (sprintGrid != null && sprintGrid.MaxDistance > 0f)
+                {
+                    sampleMoveType = MoveType.Sprinting;
+                    selectedGrid = sprintGrid;
+                }
+            }
+
+            if (selectedGrid == null || selectedGrid.Capabilities == null
+                || selectedGrid.MaxDistance <= 0f || selectedGrid.OneXUnit <= 0f || selectedGrid.OneZUnit <= 0f)
+            {
+                return null;
+            }
+
+            MoveType savedMoveType = mech.Pathing.MoveType;
+            mech.Pathing.MoveType = sampleMoveType;
+            try
+            {
+                if (!combat.Constants.MoveConstants.ExperimentalFlag)
+                {
+                    return mech.JumpPathing.GetSampledPathNodes();
+                }
+
+                var list = new List<PathNode>();
+                List<AbstractActor> allActors = combat.AllActors;
+                allActors.Remove(mech);
+                allActors.RemoveAll(a => a == null || a.IsDead);
+
+                int radius = Mathf.CeilToInt(1.5f * jumpDist / hexWidth);
+                List<Vector3> candidates = combat.HexGrid.GetGridPointsAroundPointWithinRadius(mech.CurrentPosition, radius);
+                for (int i = 0; i < candidates.Count; i++)
+                {
+                    Vector3 pos = candidates[i];
+                    if (FlatDistance(pos, mech.CurrentPosition) > jumpDist) continue;
+                    if (!combat.MapMetaData.IsWithinBounds(pos)) continue;
+                    if (!PathNode.IsLegalWorldPathLocationForActor(pos, mech)) continue;
+
+                    pos.y = combat.MapMetaData.GetLerpedHeightAt(pos);
+                    if (Vector3.Distance(pos, mech.CurrentPosition) > jumpDist) continue;
+
+                    if (mech.JumpPathing.IsValidLandingSpot(pos, allActors))
+                    {
+                        list.Add(new PathNode(null, -1, -1, pos, 0, null, null, null));
+                    }
+                }
+                return list;
+            }
+            finally
+            {
+                mech.Pathing.MoveType = savedMoveType;
+            }
         }
 
         internal static Dictionary<string, Vector3> CaptureFormationOffsets(CombatGameState combat, List<AbstractActor> units)
@@ -320,7 +403,7 @@ namespace UCU_RallyPoint
                 bool canJump = CanUnitJump(actor);
                 Dictionary<PathNode, float> pathHazards = ComputeNodePathHazards(combat, actor, groundGrid, groundNodes);
                 List<PathNode> jumpNodes = canJump && actor is Mech mech
-                    ? mech.JumpPathing.GetSampledPathNodes()
+                    ? SampleJumpNodes(combat, mech)
                     : null;
 
                 contexts.Add(new UnitContext
