@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Needs no game: dotnet test UCU-SaveManager/tests -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.12.0" />
+    <PackageReference Include="Newtonsoft.Json" Version="13.0.3" />
+    <PackageReference Include="xunit" Version="2.9.3" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="2.8.2" />
+  </ItemGroup>
+  <ItemGroup>
+    <Compile Include="../ModPack.cs;../ModSettings.cs;../SaveNames.cs" />
+    <None Include="../settings.json;../modoptions.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+  <!-- Stands in for the check in Directory.Build.props: these tests read no game file. -->
+  <Target Name="CheckBattleTech" />
+</Project>

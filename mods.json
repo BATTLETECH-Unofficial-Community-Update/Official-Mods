@@ -99,6 +99,14 @@
                      "version":  "0.1.0",
                      "asset":  "UCU-RetailECMTweak-0.1.0.zip",
                      "sha256":  "ea39424640dac1c0a3e7036eb967419d06526251b98d8a28617c476e02a43396"
+                 },
+                 {
+                     "id":  "UCU-SaveManager",
+                     "name":  "Save Manager",
+                     "description":  "Names saves after the in-game date and place, asks before it overwrites one, and shows location, net worth and date on a wider load screen with a tab for autosaves and the mod pack of each career.",
+                     "author":  "BTUCU",
+                     "folder":  "UCU-SaveManager",
+                     "ucu":  "3.3.5"
                  }
              ],
     "modtek":  {

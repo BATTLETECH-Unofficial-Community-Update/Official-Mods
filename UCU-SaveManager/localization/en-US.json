@@ -1,0 +1,33 @@
+{
+  "_comment": "Player-facing UI strings for UCU-SaveManager. Uses UcuModStrings ({token} named placeholders).",
+  "window": {
+    "useLast": "USE THE LAST SAVE'S NAME",
+    "useLastTooltip": "Your last save is \"{name}\". Check this box to save under that name again, or clear it for a new name from the date and place."
+  },
+  "overwrite": {
+    "title": "OVERWRITE SAVE?",
+    "one": "You have a save named \"{name}\" from {date}. Replace it?",
+    "many": "You have {count} saves named \"{name}\", the newest from {date}. Replace them all?",
+    "confirm": "OVERWRITE"
+  },
+  "tab": {
+    "saves": "Saves ({count})",
+    "autosaves": "Autosaves ({count})"
+  },
+  "column": {
+    "location": "Location",
+    "netWorth": "Net Worth"
+  },
+  "row": {
+    "battle": "In battle: {map}",
+    "ship": "{ship}, {system}",
+    "noNetWorth": "--",
+    "lastPlayed": "{date}, {days} days",
+    "noPack": "No mod pack"
+  },
+  "list": {
+    "noSaves": "No saves of your own here. See the Autosaves tab.",
+    "noAutosaves": "No autosaves here. See the Saves tab.",
+    "noMatch": "No save on this tab has that name."
+  }
+}

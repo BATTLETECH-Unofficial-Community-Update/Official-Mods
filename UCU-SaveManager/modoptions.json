@@ -1,0 +1,30 @@
+{
+  "name": "Save Manager",
+  "description": "How the save window names a new save, and what it does with a name you have used before.",
+  "settingsFile": "settings.json",
+  "settingsFormat": "json",
+  "options": [
+    {
+      "key": "StartWithLastName",
+      "label": "Start with the last save's name",
+      "tooltip": "On: the save window opens with the name of your last save. Off: it opens with the in-game date and the map or DropShip. The checkbox in the window switches between the two either way.",
+      "section": "General",
+      "type": "bool",
+      "default": false,
+      "applyMode": "live",
+      "reflectType": "UCUSaveManager.ModEntry",
+      "reflectMember": "Settings.StartWithLastName"
+    },
+    {
+      "key": "AllowDuplicateNames",
+      "label": "Allow duplicate names",
+      "tooltip": "Off: saving under a name you have used asks whether to overwrite the old save. On: the new save is kept beside the old one, and nothing is asked.",
+      "section": "General",
+      "type": "bool",
+      "default": false,
+      "applyMode": "live",
+      "reflectType": "UCUSaveManager.ModEntry",
+      "reflectMember": "Settings.AllowDuplicateNames"
+    }
+  ]
+}
