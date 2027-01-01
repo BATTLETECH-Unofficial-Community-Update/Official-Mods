@@ -92,7 +92,7 @@
                  {
                      "id":  "UCU-RetailECMTweak",
                      "name":  "Retail ECM Tweak",
-                     "description":  "Makes the base game's ECM fields, such as the Raven's, last longer against the AI. Does nothing when another mod changes ECM.",
+                     "description":  "Makes the base game\u0027s ECM fields, such as the Raven\u0027s, last longer against the AI. Does nothing when another mod changes ECM.",
                      "author":  "BTUCU",
                      "folder":  "UCU-RetailECMTweak",
                      "ucu":  "3.3.0",
@@ -106,7 +106,10 @@
                      "description":  "Names saves after the in-game date and place, asks before it overwrites one, and shows location, net worth and date on a wider load screen with a tab for autosaves and the mod pack of each career.",
                      "author":  "BTUCU",
                      "folder":  "UCU-SaveManager",
-                     "ucu":  "3.3.5"
+                     "ucu":  "3.3.5",
+                     "version":  "0.1.0",
+                     "asset":  "UCU-SaveManager-0.1.0.zip",
+                     "sha256":  "4c277d2e95af8157d2eba4ee714f9cec320c27e33908e5c5927fd1d7848e41ac"
                  }
              ],
     "modtek":  {
