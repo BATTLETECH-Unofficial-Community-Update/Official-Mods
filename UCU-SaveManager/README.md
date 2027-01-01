@@ -1,4 +1,4 @@
-# Save Manager
+# UCU-SaveManager
 
 A ModTek mod for BATTLETECH: Unofficial Community Update (UCU), by the BTUCU project.
 
@@ -6,7 +6,7 @@ A ModTek mod for BATTLETECH: Unofficial Community Update (UCU), by the BTUCU pro
 
 ### Saving
 
-- **A name to start from.** The save window opens with the in-game date and where you are: `3025-08-14 - Argo` aboard your DropShip,
+- **A name to start from.** The save window opens with the in-game date and where you are: `3025-08-14 - Detroit` aboard your DropShip in that system,
   `3025-08-14 - High Peak` in a battle on that map. Change it or just confirm.
 - **Use the last save's name.** Check this box in the window to switch to the name of your last save in this career. Clear it to go back.
 - **Overwriting.** When you already have a save with that name, the game asks whether to replace it. *Cancel* takes you back to the name

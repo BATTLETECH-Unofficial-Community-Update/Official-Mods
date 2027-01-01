@@ -30,7 +30,7 @@ internal static class SaveWindow
     private static string DefaultName(GameInstance game)
     {
         SimGameState sim = game.Simulation;
-        string place = game.Combat != null ? SaveSummary.MapName(game.Combat) : SaveSummary.ShipName(sim) ?? sim.CurSystem.Name;
+        string place = game.Combat != null ? SaveSummary.MapName(game.Combat) : sim.CurSystem.Name;
         return SaveNames.Default(sim?.CurrentDate, place);
     }
 

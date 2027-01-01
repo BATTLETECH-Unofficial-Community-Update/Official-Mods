@@ -1,7 +1,7 @@
 {
   "Name": "UCU-SaveManager",
   "Enabled": true,
-  "Version": "0.1.0",
+  "Version": "0.1.1",
   "Author": "BTUCU",
   "Description": "Names saves after the in-game date and place, asks before it overwrites one, and shows location, net worth and date on a wider load screen with a tab for autosaves and the mod pack of each career.",
   "DependsOn": [],

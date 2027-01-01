@@ -10,7 +10,7 @@ public class Tests
     private static readonly DateTime Day = new DateTime(3025, 8, 14);
 
     [Theory]
-    [InlineData("Argo", "3025-08-14 - Argo")]
+    [InlineData("Detroit", "3025-08-14 - Detroit")]
     [InlineData("Escarpment Valley", "3025-08-14 - Escarpment Valley")]
     [InlineData("<b>Odd</b> {0} [[x]]", "3025-08-14 - bOdd/b 0 x")]
     [InlineData("Story Encounter 7: Gunboat Diplomacy and more", "3025-08-14 - Story Encounter 7: Gunboat")]

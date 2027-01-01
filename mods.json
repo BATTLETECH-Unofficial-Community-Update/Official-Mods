@@ -102,14 +102,14 @@
                  },
                  {
                      "id":  "UCU-SaveManager",
-                     "name":  "Save Manager",
+                     "name":  "UCU-SaveManager",
                      "description":  "Names saves after the in-game date and place, asks before it overwrites one, and shows location, net worth and date on a wider load screen with a tab for autosaves and the mod pack of each career.",
                      "author":  "BTUCU",
                      "folder":  "UCU-SaveManager",
                      "ucu":  "3.3.5",
-                     "version":  "0.1.0",
-                     "asset":  "UCU-SaveManager-0.1.0.zip",
-                     "sha256":  "4c277d2e95af8157d2eba4ee714f9cec320c27e33908e5c5927fd1d7848e41ac"
+                     "version":  "0.1.1",
+                     "asset":  "UCU-SaveManager-0.1.1.zip",
+                     "sha256":  "d2775730d924b9fcad3eb4f895edf33bc0c125186bb4b6d143140c4f9e28e1d8"
                  }
              ],
     "modtek":  {

@@ -12,7 +12,7 @@ internal static class SaveNames
 
     private const string ArenaPrefix = "ARENA - ";
 
-    /// <summary>"3025-08-14 - Argo". A skirmish has no date.</summary>
+    /// <summary>"3025-08-14 - Detroit". A skirmish has no date.</summary>
     public static string Default(DateTime? date, string place)
     {
         string name = Clean(place);
